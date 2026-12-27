@@ -1,30 +1,30 @@
-# Mody do Valheim
+# Valheim mods
 
-Mody BepInEx do Valheim. Każdy mod ma własny folder z kodem, skryptem budowania i README.
+BepInEx mods for Valheim. Each mod has its own folder with the code, a build script and a README.
 
-| Mod | Folder | Opis |
+| Mod | Folder | Description |
 |---|---|---|
-| Chat Fixer | [chat_fixer](chat_fixer/README.md) | Komendy tylko na początku wiadomości, dosłowne `<` `>` `;` `?` `:` w czacie, `;shrug` i `;kiss` |
-| Couples Emotes | [couples_emotes](couples_emotes/README.md) | Koło emotek dla par pod klawiszem H |
+| Chat Fixer | [chat_fixer](chat_fixer/README.md) | Commands only at the start of a message, literal `<` `>` `;` `?` `:` in chat, `;shrug` and `;kiss` |
+| Couples Emotes | [couples_emotes](couples_emotes/README.md) | Emote wheel for couples on the H key |
 
-## Budowanie
+## Building
 
-Potrzebne: Visual Studio / Build Tools 2019+ (C#) oraz Valheim z BepInEx. Nie trzeba .NET SDK ani NuGet.
+Requirements: Visual Studio / Build Tools 2019+ (C#) and Valheim with BepInEx. No .NET SDK or NuGet needed.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File chat_fixer\build.ps1        # + testy offline
-powershell -ExecutionPolicy Bypass -File couples_emotes\build.ps1    # -Deploy kopiuje do gry
+powershell -ExecutionPolicy Bypass -File chat_fixer\build.ps1        # + offline tests
+powershell -ExecutionPolicy Bypass -File couples_emotes\build.ps1    # -Deploy copies it to the game
 ```
 
-Gra w innym miejscu niż `D:\Steam\steamapps\common\Valheim`: `-ValheimDir` (Chat Fixer) albo `-GameDir` (Couples Emotes).
+If the game is not in `D:\Steam\steamapps\common\Valheim`: `-ValheimDir` (Chat Fixer) or `-GameDir` (Couples Emotes).
 
-## Układ
+## Layout
 
-- `<mod>/` - tylko kod i dokumentacja moda: `src/`, `build.ps1`, `README.md`.
-- `tools/` - kod narzędzi wspólnych dla modów (Publicizer).
-- `_local/` - poza gitem: `dist/<mod>/` (gotowe DLL), `build/`, `publicized/` (kopie DLL gry), `unity/`, `notes/<mod>/`.
+- `<mod>/` - only the mod's code and documentation: `src/`, `build.ps1`, `README.md`.
+- `tools/` - code of the tools shared by the mods (Publicizer).
+- `_local/` - not in git: `dist/<mod>/` (built DLLs), `build/`, `publicized/` (copies of game DLLs), `unity/`, `notes/<mod>/`.
 
-## Nowy mod
+## Adding a mod
 
-Utwórz folder `nazwa_moda/` z `src/`, `build.ps1` i `README.md`, kieruj wyniki budowania do `_local/` i dopisz mod do tabeli.
-Jeśli mod używa prywatnych składowych gry, wzoruj `build.ps1` i `.csproj` na `couples_emotes`, w innym razie na `chat_fixer`.
+Create a `mod_name/` folder with `src/`, `build.ps1` and `README.md`, send the build output to `_local/` and add the mod to the table.
+If the mod uses private members of the game, base `build.ps1` and the `.csproj` on `couples_emotes`, otherwise on `chat_fixer`.
