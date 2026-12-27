@@ -7,8 +7,8 @@ again.
 ## Features
 
 - **Twice the range.** The hook flies up to about 80 m instead of 40, and the rope is twice as long too.
-- **About three times shorter cooldown.** The next shot is ready in just over a second. Want it instant? You can have that as well.
-- **Reloads while you sprint**, without slowing you down. In the unmodded game sprinting cancels the reload.
+- **No cooldown.** The hook is ready again as soon as the shot is over. Prefer to wait a little? Set any cooldown up to the original.
+- **Ready while you sprint.** In the unmodded game sprinting cancels the reload. Here it does not, and nothing slows you down.
 - **Steady pull at any frame rate.** On fast computers the game sometimes stops pulling you halfway; with the longer range that is fixed.
 
 You use the hook exactly as before, there are no new keys. Each change can be adjusted or switched off separately. Crossbows and all
@@ -29,7 +29,7 @@ right away.
 | Setting | Default | What it changes |
 |---|---|---|
 | `RangeMultiplier` | `2` | How many times farther the hook reaches, from 1 (as in the game) to 3 |
-| `CooldownPercent` | `33` | Cooldown compared to the original: 100 = as in the game, 0 = instant |
+| `CooldownPercent` | `0` | Cooldown compared to the original: 100 = as in the game, 0 = instant |
 | `ReloadWhileSprinting` | `true` | Whether the hook reloads while you sprint |
 
 ## Multiplayer
@@ -40,7 +40,7 @@ player yet, so if anything looks wrong, [let me know](https://github.com/bascioT
 ## Good to know
 
 - Jumping or dodging still cancels a reload, and the hook does not reload while you hang on the rope, just like in the original.
-- If you hold the attack button, the hook fires again as soon as it is ready. With an instant cooldown that is right away.
+- If you hold the attack button, the hook fires again as soon as it is ready. With the default instant cooldown that is right away.
 - The hook cannot fly past the area the game keeps active around you. If it disappears early, raise the simulation distance in the
   graphics settings.
 

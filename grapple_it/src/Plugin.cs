@@ -10,7 +10,7 @@ namespace GrappleIt
     {
         public const string PluginGuid = "bascio.valheim.grappleit";
         public const string PluginName = "Grapple It";
-        public const string PluginVersion = "1.0.0";
+        public const string PluginVersion = "1.1.0";
 
         internal static ConfigEntry<float> RangeMultiplier;
         internal static ConfigEntry<int> CooldownPercent;
@@ -23,7 +23,7 @@ namespace GrappleIt
             RangeMultiplier = Config.Bind("General", "RangeMultiplier", 2f, new ConfigDescription(
                 "How many times farther the grappling hook reaches (1 = vanilla, about 40 m). Works from the next shot.",
                 new AcceptableValueRange<float>(1f, 3f)));
-            CooldownPercent = Config.Bind("General", "CooldownPercent", 33, new ConfigDescription(
+            CooldownPercent = Config.Bind("General", "CooldownPercent", 0, new ConfigDescription(
                 "Reload time of the grappling hook as a percentage of the vanilla one (100 = vanilla, 33 = 3 times shorter, 0 = instant).",
                 new AcceptableValueRange<int>(0, 100)));
             ReloadWhileSprinting = Config.Bind("General", "ReloadWhileSprinting", true,
