@@ -94,7 +94,11 @@ static class OfflineTests
         Assembly sdc = LoadPlugin(plugins, "ServerDevcommands.dll");
         Assembly chatter = LoadPlugin(plugins, "Chatter.dll");
         var harmony = new Harmony("valheim.chatfixer.tests");
+        var log = new System.Collections.Generic.List<string>();
+        var writer = ChatPatches.FallbackWriter;
+        ChatPatches.FallbackWriter = line => { log.Add(line); if (writer != null) writer(line); };
         ChatPatches.Apply(harmony, sdc, chatter);
+        ChatPatches.FallbackWriter = writer;
         Check(ChatPatches.InputTextPatched, "Chat.InputText patched");
         var closure = typeof(Chat).GetNestedTypes(AccessTools.all).SelectMany(t => t.GetMethods(AccessTools.all))
             .FirstOrDefault(m => m.Name.Contains("OnNewChatMessage") && m.Name.Contains("OnCheckPermission"));
@@ -119,8 +123,23 @@ static class OfflineTests
 
         if (sdc != null) Check(ChatPatches.ServerDevcommandsSplitPatched, "Server Devcommands MultiCommands.Split patched");
         else { _skip++; System.Console.WriteLine("  SKIP Server Devcommands not installed"); }
-        if (chatter != null) Check(ChatPatches.ChatterRegexCallsPatched == 1, "Chatter '(<|>)' filter redirected", "count=" + ChatPatches.ChatterRegexCallsPatched);
+        if (chatter != null)
+        {
+            // Up to 2.13 Chatter has its own filter to redirect; 2.14+ reads the text the vanilla callback already processed.
+            string found = "Chatter " + chatter.GetName().Version + ", count=" + ChatPatches.ChatterRegexCallsPatched + ", usesGameText=" + ChatPatches.ChatterUsesGameText;
+            if (ChatPatches.ChatterUsesGameText)
+                Check(ChatPatches.ChatterRegexCallsPatched == 0, "Chatter 2.14+ detected, no filter of its own to redirect", found);
+            else
+                Check(ChatPatches.ChatterRegexCallsPatched == 1, "Chatter '(<|>)' filter redirected", found);
+            Check(log.Count > 0 && !log.Any(l => l.Contains("may still show spaces")), "no warning about Chatter's filter", found);
+        }
         else { _skip++; System.Console.WriteLine("  SKIP Chatter not installed"); }
+
+        // Same call as in Chatter up to 2.13, patched with the real transpiler (keeps older versions covered whichever is installed).
+        harmony.Patch(AccessTools.Method(typeof(OfflineTests), "OldChatterLikeSanitizer"),
+            transpiler: new HarmonyMethod(typeof(ChatPatches), "ChatterTranspiler"));
+        foreach (var t in new[] { ">w< hej", "hej >.<", "<#ff00ff>", "smutno mi ;_;" })
+            Check(OldChatterLikeSanitizer(t) == ChatText.EscapeRichText(t), "transpiled old-Chatter-like filter keeps " + Show(t), Show(OldChatterLikeSanitizer(t)));
 
         // The patched IL of the vanilla callback must call our method and no longer the '<' Replace.
         if (closure != null && closureReadable)
@@ -165,6 +184,12 @@ static class OfflineTests
     }
 
     // Mirrors the vanilla code in Chat.OnNewChatMessage's permission callback.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    static string OldChatterLikeSanitizer(string text)
+    {
+        return System.Text.RegularExpressions.Regex.Replace(text, "(<|>)", " ");
+    }
+
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     static string VanillaLikeSanitizer(string text)
     {

@@ -27,6 +27,7 @@ namespace ValheimChatFixer
         // Diagnostics (also read by the offline tests).
         public static int VanillaReplaceCallsPatched;
         public static int ChatterRegexCallsPatched;
+        public static bool ChatterUsesGameText;
         public static bool InputTextPatched;
         public static bool ServerDevcommandsSplitPatched;
         public static bool ServerDevcommandsCheckLogicPatched;
@@ -110,20 +111,24 @@ namespace ValheimChatFixer
             if (VanillaReplaceCallsPatched == 0)
                 Warn("The vanilla '<'/'>' replacement in Chat.OnNewChatMessage was not found - nothing patched there.");
 
-            // 4) Chatter: its OnNewChatMessage prefix does Regex.Replace(text, "(<|>)", " ") for its own chat panel.
+            // 4) Chatter up to 2.13: its OnNewChatMessage prefix does Regex.Replace(text, "(<|>)", " ") for its own chat panel.
+            //    Chatter 2.14+ has no such prefix: it hooks the vanilla callback after the replacement patched in step 3.
             if (chatter != null)
             {
                 var chatPatch = chatter.GetType("Chatter.ChatPatch", false);
                 var prefix = chatPatch == null ? null : AccessTools.DeclaredMethod(chatPatch, "OnNewChatMessagePrefix");
                 if (prefix != null)
                     harmony.Patch(prefix, transpiler: new HarmonyMethod(typeof(ChatPatches), "ChatterTranspiler"));
-                if (ChatterRegexCallsPatched == 0)
+                else
+                    ChatterUsesGameText = chatPatch != null && chatPatch.GetNestedType("OnNewChatMessageDelegatePatch", AccessTools.all) != null;
+                if (ChatterRegexCallsPatched == 0 && !ChatterUsesGameText)
                     Warn("Chatter is installed but its '<'/'>' filter was not found - Chatter's chat panel may still show spaces.");
             }
 
             Info(string.Format(
                 "Patched: Chat.InputText={0}, ServerDevcommands.Split={1}, vanilla '<>' replace calls={2}, Chatter '<>' filter calls={3}, ServerDevcommands.CheckLogic={4}, ServerDevcommands.InputPlaceholders={5}",
-                InputTextPatched, ServerDevcommandsSplitPatched, VanillaReplaceCallsPatched, ChatterRegexCallsPatched,
+                InputTextPatched, ServerDevcommandsSplitPatched, VanillaReplaceCallsPatched,
+                ChatterUsesGameText ? "not needed" : ChatterRegexCallsPatched.ToString(),
                 ServerDevcommandsCheckLogicPatched, ServerDevcommandsPlaceholdersPatched));
         }
 

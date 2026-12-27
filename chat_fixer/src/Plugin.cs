@@ -15,7 +15,7 @@ namespace ValheimChatFixer
     {
         public const string PluginGuid = "valheim.chatfixer";
         public const string PluginName = "Chat Fixer";
-        public const string PluginVersion = "1.2.0";
+        public const string PluginVersion = "1.2.1";
 
         private Harmony _harmony;
         private ConfigEntry<bool> _commandsOnlyAtStart;

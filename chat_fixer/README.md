@@ -38,7 +38,7 @@ Dzięki temu można pisać `smutno mi ;_;`, `hej >w<`, `hej >.<`, `a ; b`.
   (`Chat.<>c__DisplayClass12_0.<OnNewChatMessage>g__OnCheckPermissionAsyncCompleted|0`) robi
   `text = text.Replace('<', ' ').Replace('>', ' ')`. To prymitywna ochrona przed wstrzykiwaniem tagów Rich Text
   (TextMeshPro) przez innych graczy. Z tego tekstu korzystają zwykłe okno czatu (`Terminal.AddString`) i dymek nad głową (`Chat.AddInworldText`).
-- Chatter (ComfyMods 2.13.0) ma własny panel czatu i w `Chatter.ChatPatch.OnNewChatMessagePrefix` robi to samo:
+- Chatter do wersji 2.13.0 (ComfyMods) ma własny panel czatu i w `Chatter.ChatPatch.OnNewChatMessagePrefix` robi to samo:
   `Regex.Replace(text, "(<|>)", " ")`.
 - Dzieje się to po stronie **każdego klienta, który odbiera** wiadomość (także nadawcy, bo on też dostaje swoją wiadomość).
   Przy wysyłaniu i na serwerze tekst nie jest zmieniany (serwer tylko przekazuje RPC `ChatMessage` / `Say`).
@@ -52,7 +52,7 @@ Wniosek: wystarczy mod **wyłącznie kliencki**. Na serwerze nic nie trzeba inst
 | prefix + finalizer | `Chat.InputText` | Sprawdza pierwszy znak wpisanego tekstu. Jeśli nie jest `/` ani `;`, oznacza wiadomość jako zwykłą na czas tego wywołania. |
 | prefix | `ServerDevcommands.MultiCommands.Split` (tylko gdy SDC jest zainstalowany) | Dla zwykłej wiadomości zwraca ją w całości, bez dzielenia na `;`. Komendy, konsola F5, bindy i aliasy działają jak dotąd. |
 | transpiler | callback w `Chat.OnNewChatMessage` | Zamienia dwa wywołania `string.Replace('<'/'>', ' ')` na funkcję moda. |
-| transpiler | `Chatter.ChatPatch.OnNewChatMessagePrefix` (tylko gdy Chatter jest zainstalowany) | Zamienia `Regex.Replace(text, "(<|>)", " ")` na funkcję moda. |
+| transpiler | `Chatter.ChatPatch.OnNewChatMessagePrefix` (tylko Chatter do 2.13.0) | Zamienia `Regex.Replace(text, "(<|>)", " ")` na funkcję moda. |
 
 Funkcja moda nie usuwa nawiasów, tylko wstawia po każdym `<` niewidoczny znak U+200B (zero width space).
 Dzięki temu `<` nie może rozpocząć tagu TextMeshPro: `<#ff00ff>` i `<color=red>` wyświetlą się jako tekst,
@@ -119,6 +119,7 @@ przekazuje go dalej bez zmian. Gracz bez moda: nie widzi serduszek, nic mu się 
 2. Skopiuj `ValheimChatFixer.dll` (po zbudowaniu: `_local\dist\chat_fixer\` w katalogu repo) do `D:\Steam\steamapps\common\Valheim\BepInEx\plugins\ValheimChatFixer\`.
 3. Uruchom grę. W `BepInEx\LogOutput.log` powinna być linia:
    `[Info   :Chat Fixer] Patched: Chat.InputText=True, ServerDevcommands.Split=True, vanilla '<>' replace calls=2, Chatter '<>' filter calls=1`
+   (przy Chatterze 2.14.0+ na końcu `not needed`: nie ma on własnego filtra, bierze tekst z gry)
 4. Odinstalowanie: usuń folder `BepInEx\plugins\ValheimChatFixer` (i opcjonalnie `BepInEx\config\valheim.chatfixer.cfg`).
 
 Na serwerze dedykowanym instalacja nie jest potrzebna (mod i tak ładuje się tylko w `valheim.exe`).

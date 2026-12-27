@@ -5,6 +5,7 @@ Przygotowanie:
 1. Zainstaluj mod (README, „Instalacja”). Na czas testów ustaw `Debug.DebugLogging = true` w `BepInEx\config\valheim.chatfixer.cfg`.
 2. Uruchom grę, wejdź do świata (może być lokalny). Otwórz `BepInEx\LogOutput.log` i sprawdź linię
    `Patched: Chat.InputText=True, ServerDevcommands.Split=True, vanilla '<>' replace calls=2, Chatter '<>' filter calls=1, ServerDevcommands.CheckLogic=True, ServerDevcommands.InputPlaceholders=True`.
+   Przy Chatterze 2.14.0+ zamiast `filter calls=1` jest `filter calls=not needed` i nie ma ostrzeżenia o Chatterze.
    Inne liczby albo ostrzeżenie `[Warning :Chat Fixer]` = zgłoś, coś nie zostało załatane.
 3. Czat otwierasz Enterem. Każdy test: wpisz tekst, Enter, sprawdź panel czatu (Chatter) i dymek nad postacią.
 
