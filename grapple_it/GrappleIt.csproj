@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Classic (non-SDK) project so it builds with plain MSBuild / Visual Studio Build Tools,
+  no .NET SDK needed. References come from the user's own Valheim install.
+  Set GameDir if Valheim lives elsewhere:  msbuild GrappleIt.csproj /p:GameDir="E:\Games\Valheim"
+  Run build.ps1 once first: it fills ..\_local\publicized with publicized copies of the game assemblies.
+-->
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <GameDir Condition="'$(GameDir)' == ''">D:\Steam\steamapps\common\Valheim</GameDir>
+    <ManagedDir>$(GameDir)\valheim_Data\Managed</ManagedDir>
+    <BepInExDir>$(GameDir)\BepInEx</BepInExDir>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <Platform Condition="'$(Platform)' == ''">AnyCPU</Platform>
+    <ProjectGuid>{7C41E0B6-52D9-4A8F-B3E7-1D60F9A4C825}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>GrappleIt</RootNamespace>
+    <AssemblyName>GrappleIt</AssemblyName>
+    <TargetFrameworkVersion>v4.6.2</TargetFrameworkVersion>
+    <LangVersion>9.0</LangVersion>
+    <NoStdLib>true</NoStdLib>
+    <NoConfig>true</NoConfig>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <AddAdditionalExplicitAssemblyReferences>false</AddAdditionalExplicitAssemblyReferences>
+    <!-- No targeting pack is needed: the game's own Mono corlib is referenced below. -->
+    <FrameworkPathOverride>$(ManagedDir)</FrameworkPathOverride>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LocalDir>$(MSBuildThisFileDirectory)..\_local</LocalDir>
+    <BaseIntermediateOutputPath>$(LocalDir)\build\grapple_it\obj\</BaseIntermediateOutputPath>
+    <OutputPath>$(LocalDir)\build\grapple_it\bin\$(Configuration)\</OutputPath>
+    <DebugType>portable</DebugType>
+    <Optimize>true</Optimize>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <Reference><Private>False</Private></Reference>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <Reference Include="mscorlib"><HintPath>$(ManagedDir)\mscorlib.dll</HintPath></Reference>
+    <Reference Include="netstandard"><HintPath>$(ManagedDir)\netstandard.dll</HintPath></Reference>
+    <Reference Include="System"><HintPath>$(ManagedDir)\System.dll</HintPath></Reference>
+    <Reference Include="System.Core"><HintPath>$(ManagedDir)\System.Core.dll</HintPath></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(ManagedDir)\UnityEngine.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(ManagedDir)\UnityEngine.CoreModule.dll</HintPath></Reference>
+    <Reference Include="assembly_valheim"><HintPath>$(LocalDir)\publicized\assembly_valheim.dll</HintPath></Reference>
+    <Reference Include="assembly_utils"><HintPath>$(LocalDir)\publicized\assembly_utils.dll</HintPath></Reference>
+    <Reference Include="BepInEx"><HintPath>$(BepInExDir)\core\BepInEx.dll</HintPath></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BepInExDir)\core\0Harmony.dll</HintPath></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\**\*.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
