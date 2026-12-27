@@ -1,0 +1,16 @@
+# Local tools, Unity project, build output, private notes, DLLs derived from the game
+_local/
+
+# Build output and binaries (never commit game code)
+bin/
+obj/
+*.dll
+*.pdb
+*.exe
+
+# Editor, agent and Python files
+.claude/
+.idea/
+.vs/
+.venv/
+__pycache__/

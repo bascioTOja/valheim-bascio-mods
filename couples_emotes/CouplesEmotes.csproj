@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Classic (non-SDK) project so it builds with plain MSBuild / Visual Studio Build Tools,
+  no .NET SDK needed. References come from the user's own Valheim install.
+  Set GameDir if Valheim lives elsewhere:  msbuild CouplesEmotes.csproj /p:GameDir="E:\Games\Valheim"
+  Run build.ps1 once first: it fills ..\_local\publicized with publicized copies of the game assemblies.
+-->
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <GameDir Condition="'$(GameDir)' == ''">D:\Steam\steamapps\common\Valheim</GameDir>
+    <ManagedDir>$(GameDir)\valheim_Data\Managed</ManagedDir>
+    <BepInExDir>$(GameDir)\BepInEx</BepInExDir>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <Platform Condition="'$(Platform)' == ''">AnyCPU</Platform>
+    <ProjectGuid>{6B1C3E1A-4F2B-4C77-9C2B-6A0E0C5E7A11}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>CouplesEmotes</RootNamespace>
+    <AssemblyName>CouplesEmotes</AssemblyName>
+    <TargetFrameworkVersion>v4.6.2</TargetFrameworkVersion>
+    <LangVersion>9.0</LangVersion>
+    <NoStdLib>true</NoStdLib>
+    <NoConfig>true</NoConfig>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <AddAdditionalExplicitAssemblyReferences>false</AddAdditionalExplicitAssemblyReferences>
+    <!-- No targeting pack is needed: the game's own Mono corlib is referenced below. -->
+    <FrameworkPathOverride>$(ManagedDir)</FrameworkPathOverride>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LocalDir>$(MSBuildThisFileDirectory)..\_local</LocalDir>
+    <BaseIntermediateOutputPath>$(LocalDir)\build\couples_emotes\obj\</BaseIntermediateOutputPath>
+    <OutputPath>$(LocalDir)\build\couples_emotes\bin\$(Configuration)\</OutputPath>
+    <DebugType>portable</DebugType>
+    <Optimize>true</Optimize>
+    <WarningLevel>4</WarningLevel>
+    <NoWarn>CS0649;CS0618</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Remote)' == 'true'">
+    <DefineConstants>$(DefineConstants);COUPLES_REMOTE</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(AutoTest)' == 'true'">
+    <DefineConstants>$(DefineConstants);COUPLES_AUTOTEST</DefineConstants>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <Reference><Private>False</Private></Reference>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <Reference Include="mscorlib"><HintPath>$(ManagedDir)\mscorlib.dll</HintPath></Reference>
+    <Reference Include="netstandard"><HintPath>$(ManagedDir)\netstandard.dll</HintPath></Reference>
+    <Reference Include="System"><HintPath>$(ManagedDir)\System.dll</HintPath></Reference>
+    <Reference Include="System.Core"><HintPath>$(ManagedDir)\System.Core.dll</HintPath></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(ManagedDir)\UnityEngine.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(ManagedDir)\UnityEngine.CoreModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(ManagedDir)\UnityEngine.PhysicsModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.AnimationModule"><HintPath>$(ManagedDir)\UnityEngine.AnimationModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.AssetBundleModule"><HintPath>$(ManagedDir)\UnityEngine.AssetBundleModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.UIModule"><HintPath>$(ManagedDir)\UnityEngine.UIModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.UI"><HintPath>$(ManagedDir)\UnityEngine.UI.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(ManagedDir)\UnityEngine.TextRenderingModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(ManagedDir)\UnityEngine.InputLegacyModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(ManagedDir)\UnityEngine.IMGUIModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.ScreenCaptureModule"><HintPath>$(ManagedDir)\UnityEngine.ScreenCaptureModule.dll</HintPath></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>$(ManagedDir)\Unity.TextMeshPro.dll</HintPath></Reference>
+    <Reference Include="assembly_valheim"><HintPath>$(LocalDir)\publicized\assembly_valheim.dll</HintPath></Reference>
+    <Reference Include="assembly_utils"><HintPath>$(LocalDir)\publicized\assembly_utils.dll</HintPath></Reference>
+    <Reference Include="assembly_guiutils"><HintPath>$(ManagedDir)\assembly_guiutils.dll</HintPath></Reference>
+    <Reference Include="BepInEx"><HintPath>$(BepInExDir)\core\BepInEx.dll</HintPath></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BepInExDir)\core\0Harmony.dll</HintPath></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\**\*.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
