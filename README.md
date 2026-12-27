@@ -1,34 +1,41 @@
-# Valheim mods
+# Valheim mods by bascio
 
-BepInEx mods for Valheim. Each mod has its own folder with the code, a build script and a README.
+Three small mods that make Valheim a little warmer, a little clearer and a lot more fun to swing through. Install one or all of them:
+each works on its own and has its own settings.
 
-| Mod | Folder | Description |
-|---|---|---|
-| Chat Fixer | [chat_fixer](chat_fixer/README.md) | Commands only at the start of a message, literal `<` `>` `;` `?` `:` in chat, `;shrug` and `;kiss` |
-| Couples Emotes | [couples_emotes](couples_emotes/README.md) | Emote wheel for couples on the H key |
-| Zoom It | [zoom_it](zoom_it/README.md) | Hold Z to zoom the view (x4), mouse wheel to zoom further in and out |
-| Grapple It | [grapple_it](grapple_it/README.md) | Grappling hook with x2 range, 3 times shorter cooldown and reloading while sprinting |
+## [Couples Emotes](couples_emotes/README.md)
 
-## Building
+Emotes made for two. Stand face to face with someone, press **H** and share a hug, a kiss or a quiet moment under the stars. Both
+characters move into place together, and a free camera lets you capture the scene from any angle. Available in 14 languages.
 
-Requirements: Visual Studio / Build Tools 2019+ (C#) and Valheim with BepInEx. No .NET SDK or NuGet needed.
+## [Zoom It](zoom_it/README.md)
 
-```powershell
-powershell -ExecutionPolicy Bypass -File chat_fixer\build.ps1        # + offline tests
-powershell -ExecutionPolicy Bypass -File couples_emotes\build.ps1    # -Deploy copies it to the game
-powershell -ExecutionPolicy Bypass -File zoom_it\build.ps1           # + offline tests, -Deploy copies it to the game
-powershell -ExecutionPolicy Bypass -File grapple_it\build.ps1        # + offline tests, -Deploy copies it to the game
-```
+A spyglass on a single key. Hold **Z** to look closely at that distant shore, turn the mouse wheel to zoom further in, or pull the
+camera far back and admire your base from above.
 
-If the game is not in `D:\Steam\steamapps\common\Valheim`: `-ValheimDir` (Chat Fixer) or `-GameDir` (Couples Emotes, Zoom It, Grapple It).
+## [Grapple It](grapple_it/README.md)
 
-## Layout
+The grappling hook, set free. It reaches twice as far, is ready again about three times sooner and reloads while you sprint, so you can
+keep moving from cliff to cliff.
 
-- `<mod>/` - only the mod's code and documentation: `src/`, `build.ps1`, `README.md`, `CHANGELOG.md`.
-- `tools/` - code of the tools shared by the mods (Publicizer).
-- `_local/` - not in git: `dist/<mod>/` (built DLLs), `build/`, `publicized/` (copies of game DLLs), `unity/`, `notes/<mod>/`.
+## Who needs the mod?
 
-## Adding a mod
+| Mod | You | Other players | Server |
+|---|---|---|---|
+| Couples Emotes | yes | your partner too | no |
+| Zoom It | yes | no | no |
+| Grapple It | yes | no | no |
 
-Create a `mod_name/` folder with `src/`, `build.ps1`, `README.md` and `CHANGELOG.md`, send the build output to `_local/` and add the mod to the table.
-If the mod uses private members of the game, base `build.ps1` and the `.csproj` on `couples_emotes`, otherwise on `chat_fixer`.
+## Installation
+
+All three need [BepInExPack Valheim](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/).
+
+- **With a mod manager:** find the mod on Thunderstore and install it from there.
+- **By hand:** download the mod from Nexus Mods or [GitHub Releases](https://github.com/bascioTOja/valheim-bascio-mods/releases) and put
+  its `.dll` file in `Valheim\BepInEx\plugins`.
+
+## Feedback
+
+Found a bug or have an idea? [Open an issue](https://github.com/bascioTOja/valheim-bascio-mods/issues).
+
+Want to build the mods yourself or look under the hood? See [DEVELOPMENT.md](DEVELOPMENT.md).
