@@ -12,7 +12,7 @@ namespace CouplesEmotes
     {
         public const string Guid = "bascio.valheim.couplesemotes";
         public const string Name = "Couples Emotes";
-        public const string Version = "1.0.1";
+        public const string Version = "1.1.0";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;
@@ -39,31 +39,33 @@ namespace CouplesEmotes
             Instance = this;
             Log = Logger;
 
-            WheelKey = Config.Bind("1. Sterowanie", "WheelKey", KeyCode.H,
-                "Klawisz otwierający koło emotek dla par.");
-            FreeLookKey = Config.Bind("1. Sterowanie", "FreeLookKey", KeyCode.LeftAlt,
-                "W trakcie emotki: naciśnij raz = wolna kamera (latasz WASD, Spacja/Ctrl góra/dół, kółko = prędkość; postać się nie rusza), naciśnij znowu = zwykła kamera. Wraca też sama po końcu emotki.");
-            FreeLookEnabled = Config.Bind("1. Sterowanie", "FreeLookEnabled", true, "Włącza wolną kamerę w trakcie emotki.");
-            FreeCamFastKey = Config.Bind("1. Sterowanie", "FreeCamFastKey", KeyCode.LeftShift, "Przytrzymaj, aby wolna kamera latała szybciej.");
-            FreeCamFastMultiplier = Config.Bind("1. Sterowanie", "FreeCamFastMultiplier", 3f, "Ile razy szybciej z klawiszem FreeCamFastKey.");
-            FreeCamMaxDistance = Config.Bind("1. Sterowanie", "FreeCamMaxDistance", 40f, "Maksymalna odległość wolnej kamery od postaci (m). 0 = bez limitu.");
-            MaxDistance = Config.Bind("2. Wybór partnera", "MaxDistance", 1.5f,
-                new ConfigDescription("Maksymalna odległość (m, środek-środek) do partnera. Postacie Valheim mają kapsułę o promieniu ~0.5 m, więc 1 m to praktycznie 'stykają się'.",
+            // Section names and descriptions stay in English: a section is part of a setting's identity.
+            ConfigMigration.Apply(Config);
+            WheelKey = Config.Bind(ConfigMigration.Controls, "WheelKey", KeyCode.H,
+                "Key that opens the couple emote wheel.");
+            FreeLookKey = Config.Bind(ConfigMigration.Controls, "FreeLookKey", KeyCode.LeftAlt,
+                "During an emote: press once for the free camera (fly with WASD, Space/Ctrl = up/down, mouse wheel = speed; your character does not move), press again for the normal camera. It also returns by itself when the emote ends.");
+            FreeLookEnabled = Config.Bind(ConfigMigration.Controls, "FreeLookEnabled", true, "Turns on the free camera during an emote.");
+            FreeCamFastKey = Config.Bind(ConfigMigration.Controls, "FreeCamFastKey", KeyCode.LeftShift, "Hold to fly the free camera faster.");
+            FreeCamFastMultiplier = Config.Bind(ConfigMigration.Controls, "FreeCamFastMultiplier", 3f, "How many times faster with FreeCamFastKey held.");
+            FreeCamMaxDistance = Config.Bind(ConfigMigration.Controls, "FreeCamMaxDistance", 40f, "Greatest distance of the free camera from your character (m). 0 = no limit.");
+            MaxDistance = Config.Bind(ConfigMigration.Partner, "MaxDistance", 1.5f,
+                new ConfigDescription("Greatest distance to the partner (m, centre to centre). Characters are about 1 m wide, so at 1 m they practically touch.",
                     new AcceptableValueRange<float>(0.5f, 5f)));
-            FacingAngle = Config.Bind("2. Wybór partnera", "FacingAngle", 60f,
-                new ConfigDescription("Maksymalny kąt (stopnie) między kierunkiem patrzenia a kierunkiem do partnera. Sprawdzane dla obu graczy.",
+            FacingAngle = Config.Bind(ConfigMigration.Partner, "FacingAngle", 60f,
+                new ConfigDescription("Greatest angle (degrees) between where a player faces and the direction to the other one. Checked for both players.",
                     new AcceptableValueRange<float>(10f, 180f)));
-            HugDuration = Config.Bind("3. Czas trwania", "HugDuration", 6f,
-                "Czas przytulenia w sekundach. 0 = do momentu ruchu.");
-            KissDuration = Config.Bind("3. Czas trwania", "KissDuration", 4f,
-                "Czas pocałunku w sekundach (min. 1).");
-            AlignTime = Config.Bind("4. Wygląd", "AlignTime", 0.5f,
-                "Czas (s) płynnego przesunięcia postaci na pozycje startowe.");
-            WheelFontSize = Config.Bind("4. Wygląd", "WheelFontSize", 24f,
-                new ConfigDescription("Wielkość napisów na kole.", new AcceptableValueRange<float>(12f, 40f)));
-            ShowLabelAboveHead = Config.Bind("4. Wygląd", "ShowLabelAboveHead", true,
-                "Pokaż krótko nazwę emotki nad głową inicjatora.");
-            DebugLog = Config.Bind("9. Debug", "DebugLog", false, "Dodatkowe logi w BepInEx/LogOutput.log.");
+            HugDuration = Config.Bind(ConfigMigration.Duration, "HugDuration", 6f,
+                "How long a hug lasts, in seconds. 0 = until someone moves.");
+            KissDuration = Config.Bind(ConfigMigration.Duration, "KissDuration", 4f,
+                "How long a kiss lasts, in seconds (at least 1).");
+            AlignTime = Config.Bind(ConfigMigration.Appearance, "AlignTime", 0.5f,
+                "Time (s) in which the characters slide into position.");
+            WheelFontSize = Config.Bind(ConfigMigration.Appearance, "WheelFontSize", 24f,
+                new ConfigDescription("Size of the text on the wheel.", new AcceptableValueRange<float>(12f, 40f)));
+            ShowLabelAboveHead = Config.Bind(ConfigMigration.Appearance, "ShowLabelAboveHead", true,
+                "Briefly show the emote's name above the head of the player who started it.");
+            DebugLog = Config.Bind(ConfigMigration.Debug, "DebugLog", false, "Extra logging in BepInEx/LogOutput.log.");
 
             EmoteRegistry.RegisterBuiltIns();
             AnimationBundle.TryLoad(System.IO.Path.GetDirectoryName(Info.Location));

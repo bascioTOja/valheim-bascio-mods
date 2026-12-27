@@ -61,9 +61,10 @@ namespace CouplesEmotes
     {
         /// <summary>Stable id used on the network. Never change it after release.</summary>
         public string Id;
-        /// <summary>Full name (Polish): centre title of the wheel and the text above the initiator's head.</summary>
+        /// <summary>Full name: centre title of the wheel and the text above the initiator's head. Built-in emotes are translated
+        /// through LangTable instead and have the English name here.</summary>
         public string Label;
-        /// <summary>1-2 short words (Polish) drawn on the wheel segment. Falls back to Label.</summary>
+        /// <summary>1-2 short words drawn on the wheel segment. Falls back to Label.</summary>
         public string ShortLabel;
         public RolePose RoleA;
         public RolePose RoleB;
@@ -75,7 +76,11 @@ namespace CouplesEmotes
         /// <summary>Distance between the two roots used by standing emotes (metres).</summary>
         public float StandDistance = 0.7f;
 
-        public string WheelText => string.IsNullOrEmpty(ShortLabel) ? Label : ShortLabel;
+        /// <summary>LangTable key of the full name (short one: + ".short"). Null = Label / ShortLabel are shown as they are.</summary>
+        internal string TextKey;
+
+        internal string DisplayName => TextKey != null ? Lang.T(TextKey) : Label;
+        public string WheelText => TextKey != null ? Lang.T(TextKey + ".short") : string.IsNullOrEmpty(ShortLabel) ? Label : ShortLabel;
     }
 
     public static class EmoteRegistry
@@ -98,15 +103,24 @@ namespace CouplesEmotes
             _byId[def.Id] = def;
         }
 
+        /// <summary>A built-in emote: its names come from LangTable ("emote.&lt;id&gt;" and "emote.&lt;id&gt;.short").</summary>
+        private static void RegisterBuiltIn(CoupleEmoteDef def)
+        {
+            def.TextKey = "emote." + def.Id;
+            def.Label = LangTable.Get(LangTable.Fallback, def.TextKey);
+            def.ShortLabel = LangTable.Get(LangTable.Fallback, def.TextKey + ".short");
+            Register(def);
+        }
+
         // Partner placement is derived from PoseGeometry (where head / hips / thighs end up in each vanilla pose).
         internal static void RegisterBuiltIns()
         {
             var g = PoseGeometry.Current;
 
             // 1. Lying side by side on the back. Both bodies parallel along pair X, heads on the same side.
-            Register(new CoupleEmoteDef
+            RegisterBuiltIn(new CoupleEmoteDef
             {
-                Id = "lie_back", Label = "Leżenie obok siebie na plecach", ShortLabel = "Na plecach",
+                Id = "lie_back",
                 RoleA = new RolePose { Mode = BodyMode.Attach, AttachAnimation = "attach_bed", Offset = new Vector3(0f, 0f, -0.35f), Yaw = 90f, ClipName = "CE_lie_back_A" },
                 RoleB = new RolePose { Mode = BodyMode.Attach, AttachAnimation = "attach_bed", Offset = new Vector3(0f, 0f, 0.35f), Yaw = 90f, ClipName = "CE_lie_back_B" },
             });
@@ -114,9 +128,9 @@ namespace CouplesEmotes
             // 2. Lying on the side facing each other: vanilla "relax" emote (lies on the side, head propped on a hand)
             //    for both. The relax body extends along its own local axis g.RelaxBodyDir; both are turned so their
             //    bodies run parallel along pair X and their fronts face each other across pair Z.
-            Register(new CoupleEmoteDef
+            RegisterBuiltIn(new CoupleEmoteDef
             {
-                Id = "lie_side", Label = "Leżenie bokiem w przytuleniu", ShortLabel = "Na boku",
+                Id = "lie_side",
                 RoleA = new RolePose { Mode = BodyMode.Emote, VanillaEmote = "relax", Offset = new Vector3(0f, 0f, -g.RelaxGap * 0.5f), Yaw = g.RelaxFaceYaw, ClipName = "CE_lie_side_A" },
                 // B is mirrored left/right so both heads are on the same side; without it the two relax poses
                 // lie head-to-feet (seen live 2026-11-21).
@@ -124,9 +138,9 @@ namespace CouplesEmotes
             });
 
             // 3. T-shape: A lies flat along pair X, B lies along pair Z with the head on A's belly.
-            Register(new CoupleEmoteDef
+            RegisterBuiltIn(new CoupleEmoteDef
             {
-                Id = "lie_t", Label = "Leżenie w kształcie T", ShortLabel = "Litera T", Symmetric = false,
+                Id = "lie_t", Symmetric = false,
                 // Both use the vanilla "rest" emote ("Odpocznij", key hud_emotes_rest): lying on the back.
                 RoleA = new RolePose { Mode = BodyMode.Emote, VanillaEmote = "rest", Offset = Vector3.zero, Yaw = 90f, ClipName = "CE_lie_t_A" },
                 // B faces +Z; its head (rest pose) sits at g.RestHead in its own space -> put that head on A's belly.
@@ -134,20 +148,20 @@ namespace CouplesEmotes
             });
 
             // 4. Hug: standing face to face, arms around the partner.
-            Register(new CoupleEmoteDef
+            RegisterBuiltIn(new CoupleEmoteDef
             {
                 // Round 3 (user request): hug and kiss swapped poses/distances. Hug = close, leaning in.
-                Id = "hug", Label = "Przytulenie", ShortLabel = "Przytulas", StandDistance = 0.42f,
+                Id = "hug", StandDistance = 0.42f,
                 Duration = () => Plugin.HugDuration.Value,
                 RoleA = new RolePose { Mode = BodyMode.Stand, Procedural = ProceduralPose.KissLean, ClipName = "CE_hug_A" },
                 RoleB = new RolePose { Mode = BodyMode.Stand, Procedural = ProceduralPose.KissLean, ClipName = "CE_hug_B" },
             });
 
             // 5. Kiss: standing very close, leaning in, hearts above.
-            Register(new CoupleEmoteDef
+            RegisterBuiltIn(new CoupleEmoteDef
             {
                 // Kiss = the former hug pose/distance (arms around), plus hearts.
-                Id = "kiss", Label = "Pocałunek", ShortLabel = "Buziak", StandDistance = 0.5f,
+                Id = "kiss", StandDistance = 0.5f,
                 Effect = EmoteEffect.Hearts,
                 Duration = () => Mathf.Max(1f, Plugin.KissDuration.Value),
                 RoleA = new RolePose { Mode = BodyMode.Stand, Procedural = ProceduralPose.HugArms, ClipName = "CE_kiss_A" },
@@ -155,9 +169,9 @@ namespace CouplesEmotes
             });
 
             // 6. Head in the lap: A sits on the ground (vanilla "sit"), B lies on the back with the head on A's thighs.
-            Register(new CoupleEmoteDef
+            RegisterBuiltIn(new CoupleEmoteDef
             {
-                Id = "lap", Label = "Głowa na kolanach", ShortLabel = "Na kolanach", Symmetric = false,
+                Id = "lap", Symmetric = false,
                 RoleA = new RolePose { Mode = BodyMode.Emote, VanillaEmote = "sit", Offset = Vector3.zero, Yaw = 0f, ClipName = "CE_lap_A" },
                 // B lies along pair Z, head toward A: B faces +Z so its head (at -Z of its root) points back to A.
                 RoleB = new RolePose { Mode = BodyMode.Emote, VanillaEmote = "rest", Offset = HeadOnto(g.RestHead, g.SitLap, 0f), Yaw = 0f, ClipName = "CE_lap_B" },
@@ -165,9 +179,9 @@ namespace CouplesEmotes
 
             // 7. Face to face: A lies on the back, B sits upright on A's thighs facing A, hands on A's chest.
             //    Tender, non-explicit: B is upright and seated, nothing else.
-            Register(new CoupleEmoteDef
+            RegisterBuiltIn(new CoupleEmoteDef
             {
-                Id = "face", Label = "Twarzą w twarz", ShortLabel = "Twarzą w twarz", Symmetric = false,
+                Id = "face", Symmetric = false,
                 // Round 4 (user request): roles swapped, layout unchanged. The initiator (A) now sits upright on the
                 // partner's thighs; the partner (B) lies flat. Both poses keep exactly the pair-space offsets/yaws
                 // they had before, only assigned to the other role.

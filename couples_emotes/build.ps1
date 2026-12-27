@@ -1,11 +1,13 @@
-# Builds CouplesEmotes.dll from the user's own Valheim install and (optionally) deploys it.
-#   .\build.ps1                      -> build only
+# Builds CouplesEmotes.dll from the user's own Valheim install, runs the offline tests and (optionally) deploys it.
+#   .\build.ps1                      -> build + tests
+#   .\build.ps1 -SkipTests
 #   .\build.ps1 -Deploy              -> build and copy to <Valheim>\BepInEx\plugins\CouplesEmotes\
 #   .\build.ps1 -GameDir "E:\Valheim" -Deploy
 # Needs: Visual Studio / Build Tools 2019+ (MSBuild + Roslyn). No .NET SDK and no NuGet downloads.
 param(
     [string]$GameDir = "D:\Steam\steamapps\common\Valheim",
     [switch]$Deploy,
+    [switch]$SkipTests,
     # Developer only: compiles the self-driving in-game test (AutoTest.cs). Never deploy such a build to a player.
     [switch]$AutoTest,
     # Developer only: compiles the file-driven diagnostics channel (RemoteControl.cs) for a supervised live test.
@@ -59,7 +61,21 @@ Copy-Item (Join-Path $local "build\couples_emotes\bin\Release\CouplesEmotes.dll"
 $dll = Join-Path $dist "CouplesEmotes.dll"
 Write-Host "Built $dll"
 
-# 3. Deploy.
+# 3. Offline tests: a .NET Framework console app (no Unity runtime).
+if (-not $SkipTests) {
+    $testDir = Join-Path $local "build\couples_emotes\tests"
+    New-Item -ItemType Directory -Force $testDir | Out-Null
+    $testExe = Join-Path $testDir "OfflineTests.exe"
+    $bepinex = Join-Path $GameDir "BepInEx\core\BepInEx.dll"
+    Copy-Item $dll, $bepinex $testDir -Force
+    $refs = "$managed\mscorlib.dll", "$managed\netstandard.dll", "$managed\System.dll", "$managed\System.Core.dll", $bepinex, $dll
+    & $csc -nologo -target:exe -nostdlib+ -noconfig "-out:$testExe" ($refs | ForEach-Object { "-r:$_" }) (Join-Path $root "tests\OfflineTests.cs")
+    if ($LASTEXITCODE -ne 0) { throw "Test build failed" }
+    & $testExe $GameDir (Join-Path $root "src")
+    if ($LASTEXITCODE -ne 0) { throw "Offline tests FAILED" }
+}
+
+# 4. Deploy.
 if ($Deploy) {
     $dest = Join-Path $GameDir "BepInEx\plugins\CouplesEmotes"
     New-Item -ItemType Directory -Force $dest | Out-Null

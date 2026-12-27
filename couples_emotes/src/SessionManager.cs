@@ -70,17 +70,18 @@ namespace CouplesEmotes
 
         // ---------------------------------------------------------------- validation helpers
 
-        internal static bool CanPose(Player p, out string reason)
+        /// <summary>False + the text key of the reason (a key, because the partner's refusal is shown in the initiator's language).</summary>
+        internal static bool CanPose(Player p, out string reasonKey)
         {
-            reason = null;
-            if (p == null) { reason = "Brak gracza"; return false; }
-            if (p.IsDead()) { reason = "Nie żyjesz"; return false; }
-            if (p.InPlaceMode()) { reason = "Wyjdź z trybu budowania"; return false; }
-            if (p.IsAttached() || p.IsAttachedToShip() || p.IsSleeping()) { reason = "Najpierw wstań / zejdź"; return false; }
-            if (p.IsSwimming() || p.InWater()) { reason = "Nie w wodzie"; return false; }
-            if (!p.IsOnGround()) { reason = "Musisz stać na ziemi"; return false; }
-            if (p.InAttack() || p.IsDrawingBow() || p.IsBlocking()) { reason = "Najpierw opuść broń"; return false; }
-            if (p.IsTeleporting() || p.InCutscene() || p.InDebugFlyMode()) { reason = "Teraz nie można"; return false; }
+            reasonKey = null;
+            if (p == null) { reasonKey = "why.no_player"; return false; }
+            if (p.IsDead()) { reasonKey = "why.dead"; return false; }
+            if (p.InPlaceMode()) { reasonKey = "why.building"; return false; }
+            if (p.IsAttached() || p.IsAttachedToShip() || p.IsSleeping()) { reasonKey = "why.attached"; return false; }
+            if (p.IsSwimming() || p.InWater()) { reasonKey = "why.swimming"; return false; }
+            if (!p.IsOnGround()) { reasonKey = "why.airborne"; return false; }
+            if (p.InAttack() || p.IsDrawingBow() || p.IsBlocking()) { reasonKey = "why.fighting"; return false; }
+            if (p.IsTeleporting() || p.InCutscene() || p.InDebugFlyMode()) { reasonKey = "why.not_now"; return false; }
             return true;
         }
 
@@ -113,8 +114,8 @@ namespace CouplesEmotes
                 if (dist < bestDist) { bestDist = dist; best = other; }
             }
             if (best == null)
-                reason = !anyInRange ? $"Nikogo w zasięgu {Plugin.MaxDistance.Value:0.#} m"
-                    : facingFail ? "Musicie stać twarzą w twarz" : "Brak partnera";
+                reason = !anyInRange ? Lang.T("msg.nobody", Plugin.MaxDistance.Value.ToString("0.#"))
+                    : Lang.T(facingFail ? "msg.face_each_other" : "msg.no_partner");
             return best;
         }
 
@@ -153,11 +154,11 @@ namespace CouplesEmotes
             if (GroundHeight(pos, out float rootH)) pos.y = rootH + pose.Offset.y;
             else rootH = pos.y - pose.Offset.y;
             float water = ZoneSystem.instance != null ? ZoneSystem.instance.m_waterLevel : 30f;
-            if (rootH < water + 0.1f) { reason = "Za mokro - to miejsce jest w wodzie"; return false; }
+            if (rootH < water + 0.1f) { reason = Lang.T("msg.water"); return false; }
             Vector3 from = pairCenter + Vector3.up * 0.6f, to = new Vector3(pos.x, rootH + 0.6f, pos.z);
             if ((to - from).sqrMagnitude > 0.01f && Physics.Linecast(from, to, ObstacleMask, QueryTriggerInteraction.Ignore))
             {
-                reason = "Coś stoi na drodze";
+                reason = Lang.T("msg.blocked");
                 return false;
             }
             return true;
@@ -169,13 +170,13 @@ namespace CouplesEmotes
         {
             var self = Player.m_localPlayer;
             if (self == null) return;
-            if (Current != null) { Msg("Jesteś już w emotce"); return; }
-            if (!CanPose(self, out string why)) { Msg(why); return; }
+            if (Current != null) { Msg(Lang.T("msg.in_emote")); return; }
+            if (!CanPose(self, out string why)) { Msg(Lang.T(why)); return; }
 
             var partner = FindPartner(self, out why);
             if (partner == null) { Msg(why); return; }
-            if (partner.IsDead()) { Msg("Partner nie może teraz"); return; }
-            if (!string.IsNullOrEmpty(GetPose(partner))) { Msg($"{partner.GetPlayerName()} jest już w emotce"); return; }
+            if (partner.IsDead()) { Msg(Lang.T("msg.partner_cannot")); return; }
+            if (!string.IsNullOrEmpty(GetPose(partner))) { Msg(Lang.T("msg.partner_busy", partner.GetPlayerName())); return; }
 
             Vector3 a = self.transform.position, b = partner.transform.position;
             Vector3 axis = b - a; axis.y = 0f;
@@ -210,7 +211,7 @@ namespace CouplesEmotes
                 PartnerPlayerId = partner.GetPlayerID(),
                 TargetPos = posA, TargetRot = rotA, Duration = duration,
             });
-            Msg($"{def.Label} z {partner.GetPlayerName()} - rusz się, aby przerwać", MessageHud.MessageType.TopLeft);
+            Msg(Lang.T("msg.started", def.DisplayName, partner.GetPlayerName()), MessageHud.MessageType.TopLeft);
         }
 
         internal static bool PlanRoles(CoupleEmoteDef def, Vector3 origin, Quaternion frame,
@@ -232,7 +233,7 @@ namespace CouplesEmotes
             var self = Player.m_localPlayer;
             if (self == null) return "no local player";
             if (Current != null) End("solo restart", notifyPartner: false);
-            if (!CanPose(self, out string why)) return why;
+            if (!CanPose(self, out string why)) return Lang.T(why);
             Vector3 fwd = self.transform.forward; fwd.y = 0f; fwd.Normalize();
             Vector3 me = self.transform.position, other = me + fwd * 0.8f;
             // As B we pretend the imaginary partner stands in front of us and is the initiator.
@@ -268,12 +269,12 @@ namespace CouplesEmotes
 
             var def = EmoteRegistry.Get(emoteId);
             string why = null;
-            if (def == null) why = "brak tej emotki (inna wersja moda?)";
-            else if (Current != null) why = "jest już w emotce";
+            if (def == null) why = "why.unknown_emote";
+            else if (Current != null) why = "why.busy";
             else if (!CanPose(self, out why)) { }
             if (why != null)
             {
-                SendEnd(sender, id, $"{self.GetPlayerName()}: {why}");
+                SendRefusal(sender, id, self.GetPlayerName(), why);
                 return;
             }
 
@@ -283,13 +284,19 @@ namespace CouplesEmotes
                 PartnerZdo = initiator, PartnerPeer = sender, PartnerName = initiatorName, PartnerPlayerId = initiatorPlayerId,
                 TargetPos = pos, TargetRot = rot, Duration = duration,
             });
-            Msg($"{initiatorName}: {def.Label}\nRusz się, aby przerwać");
+            Msg(Lang.T("msg.invited", initiatorName, def.DisplayName));
         }
 
         private static void OnRpcEnd(long sender, ZPackage pkg)
         {
             int id = pkg.ReadInt();
             string reason = pkg.ReadString();
+            // Since 1.1.0 a refusal also carries who refused and why as a key: show it in our own language.
+            if (pkg.GetPos() < pkg.Size())
+            {
+                string name = pkg.ReadString(), key = pkg.ReadString();
+                if (LangTable.Has(key)) reason = $"{name}: {Lang.T(key)}";
+            }
             Plugin.Debug($"RPC end session {id} from peer {sender}: {reason}");
             if (Current == null || Current.Id != id) return;
             End(reason, notifyPartner: false);
@@ -301,6 +308,18 @@ namespace CouplesEmotes
             var pkg = new ZPackage();
             pkg.Write(id);
             pkg.Write(reason ?? "");
+            ZRoutedRpc.instance.InvokeRoutedRPC(peer, RpcEnd, pkg);
+        }
+
+        /// <summary>The partner's "can't do it". The ready-made text comes first for 1.0.x, which ignores what follows it.</summary>
+        private static void SendRefusal(long peer, int id, string name, string reasonKey)
+        {
+            if (ZRoutedRpc.instance == null || peer == 0) return;
+            var pkg = new ZPackage();
+            pkg.Write(id);
+            pkg.Write($"{name}: {Lang.T(reasonKey)}");
+            pkg.Write(name);
+            pkg.Write(reasonKey);
             ZRoutedRpc.instance.InvokeRoutedRPC(peer, RpcEnd, pkg);
         }
 
@@ -370,7 +389,7 @@ namespace CouplesEmotes
                 {
                     bool ok = self.StartEmote(s.Pose.VanillaEmote, false);
                     Plugin.Debug($"StartEmote({s.Pose.VanillaEmote}) -> {ok}");
-                    if (!ok) { End("Nie można teraz", true); return; }
+                    if (!ok) { End(Lang.T("why.not_now"), true); return; }
                 }
             }
             // Vanilla stops an emote on movement (Player.UpdateEmote / SetControls); follow it.

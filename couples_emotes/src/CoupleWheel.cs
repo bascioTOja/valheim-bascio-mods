@@ -17,7 +17,7 @@ namespace CouplesEmotes
         internal static CoupleWheel Instance;
         internal static bool PendingOpen;
 
-        public string LocalizedName => "Emotki dla par";
+        public string LocalizedName => Lang.T("wheel.title");
         public Sprite Sprite => null;
 
         public void InitRadialConfig(RadialBase radial)
@@ -27,7 +27,7 @@ namespace CouplesEmotes
             {
                 var d = def;
                 EmoteElement el = UnityEngine.Object.Instantiate(RadialData.SO.EmoteElement);
-                el.Name = d.Label;
+                el.Name = d.DisplayName;
                 el.Interact = () => { SessionManager.TryStart(d); return true; };
                 el.CloseOnInteract = () => true;
                 if (el.m_icon != null) el.m_icon.gameObject.SetActive(false);
@@ -89,7 +89,7 @@ namespace CouplesEmotes
             if (IsTypingOrInMenu()) return;
             if (SessionManager.LocalInSession)
             {
-                player.Message(MessageHud.MessageType.Center, "Jesteś już w emotce - rusz się, aby ją przerwać");
+                player.Message(MessageHud.MessageType.Center, Lang.T("msg.in_emote_move"));
                 return;
             }
             OpenWheel();

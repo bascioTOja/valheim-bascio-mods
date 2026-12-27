@@ -24,7 +24,7 @@ namespace CouplesEmotes
             new Terminal.ConsoleCommand("ce_list", "[Couples Emotes] list registered couple emotes", args =>
             {
                 foreach (var d in EmoteRegistry.All)
-                    args.Context.AddString($"{d.Id}  \"{d.Label}\"  A:{d.RoleA.Mode}/{d.RoleA.Procedural}  B:{d.RoleB.Mode}/{d.RoleB.Procedural}  duration:{(d.Duration() > 0 ? d.Duration() + "s" : "until move")}");
+                    args.Context.AddString($"{d.Id}  \"{d.DisplayName}\"  A:{d.RoleA.Mode}/{d.RoleA.Procedural}  B:{d.RoleB.Mode}/{d.RoleB.Procedural}  duration:{(d.Duration() > 0 ? d.Duration() + "s" : "until move")}");
                 args.Context.AddString($"animation bundle clips: {AnimationBundle.Count}");
             });
 
@@ -49,7 +49,7 @@ namespace CouplesEmotes
                 var self = Player.m_localPlayer;
                 if (self == null) return;
                 var sb = new StringBuilder();
-                sb.Append(SessionManager.CanPose(self, out var why) ? "self ok" : "self: " + why);
+                sb.Append(SessionManager.CanPose(self, out var why) ? "self ok" : "self: " + Lang.T(why));
                 var partner = SessionManager.FindPartner(self, out why);
                 sb.Append(partner != null ? $"; partner {partner.GetPlayerName()}" : "; partner: " + why);
                 if (args.Length >= 2 && EmoteRegistry.Get(args[1]) is CoupleEmoteDef def)

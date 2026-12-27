@@ -110,7 +110,7 @@ namespace CouplesEmotes
             if (clip != null && _player.m_animator != null) _clip = new AnimationBundle.ClipPlayer(_player.m_animator, clip);
 
             if (_isA && Plugin.ShowLabelAboveHead.Value && Chat.instance != null)
-                Chat.instance.SetNpcText(_player.gameObject, Vector3.up * 2.1f, 20f, 3.5f, "", _def.Label, false);
+                Chat.instance.SetNpcText(_player.gameObject, Vector3.up * 2.1f, 20f, 3.5f, "", _def.DisplayName, false);
 
             if (_isA && _def.Effect == EmoteEffect.Hearts)
             {
