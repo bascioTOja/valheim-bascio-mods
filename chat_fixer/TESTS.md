@@ -1,106 +1,106 @@
-# Testy ręczne w grze
+# Manual in-game tests
 
-Przygotowanie:
+Preparation:
 
-1. Zainstaluj mod (README, „Instalacja”). Na czas testów ustaw `Debug.DebugLogging = true` w `BepInEx\config\valheim.chatfixer.cfg`.
-2. Uruchom grę, wejdź do świata (może być lokalny). Otwórz `BepInEx\LogOutput.log` i sprawdź linię
+1. Install the mod (README, "Installation"). For the tests set `Debug.DebugLogging = true` in `BepInEx\config\valheim.chatfixer.cfg`.
+2. Start the game and enter a world (a local one is fine). Open `BepInEx\LogOutput.log` and check the line
    `Patched: Chat.InputText=True, ServerDevcommands.Split=True, vanilla '<>' replace calls=2, Chatter '<>' filter calls=1, ServerDevcommands.CheckLogic=True, ServerDevcommands.InputPlaceholders=True`.
-   Przy Chatterze 2.14.0+ zamiast `filter calls=1` jest `filter calls=not needed` i nie ma ostrzeżenia o Chatterze.
-   Inne liczby albo ostrzeżenie `[Warning :Chat Fixer]` = zgłoś, coś nie zostało załatane.
-3. Czat otwierasz Enterem. Każdy test: wpisz tekst, Enter, sprawdź panel czatu (Chatter) i dymek nad postacią.
+   With Chatter 2.14.0+ it says `filter calls=not needed` instead of `filter calls=1` and there is no warning about Chatter.
+   Other numbers or a `[Warning :Chat Fixer]` warning = report it, something was not patched.
+3. Open the chat with Enter. Each test: type the text, press Enter, check the chat panel (Chatter) and the bubble above the character.
 
-## A. Tabela z zadania
+## A. Table from the task
 
-| # | Wpisz | Oczekiwane |
+| # | Type | Expected |
 |---|---|---|
-| A1 | `;help` | Wykonuje się komenda `help` (lista komend w czacie/konsoli), jak przed modem. |
-| A2 | `;_; smutno mi` | Traktowane jak komenda (jak przed modem): pojawia się komunikat o nieznanej komendzie `_`/`smutno`, wiadomość nie idzie na czat w całości. |
-| A3 | `smutno mi ;_;` | Na czacie i w dymku: `smutno mi ;_;` w całości. Brak komunikatu o nieznanej komendzie. |
-| A4 | `>w< hej` | Na czacie: `>w< hej`. |
-| A5 | `hej >.<` | Na czacie: `hej >.<`. |
-| A6 | `a ; b` | Na czacie: `a ; b`. |
-| A7 | `hej >w<` | Na czacie: `hej >w<`. |
+| A1 | `;help` | The `help` command runs (list of commands in chat/console), as before the mod. |
+| A2 | `;_; feeling sad` | Treated as a command (as before the mod): a message about the unknown command `_`/`feeling` appears, the message is not sent to chat in full. |
+| A3 | `feeling sad ;_;` | In chat and in the bubble: `feeling sad ;_;` in full. No unknown command message. |
+| A4 | `>w< hey` | In chat: `>w< hey`. |
+| A5 | `hey >.<` | In chat: `hey >.<`. |
+| A6 | `a ; b` | In chat: `a ; b`. |
+| A7 | `hey >w<` | In chat: `hey >w<`. |
 
-## B. Regresje i przypadki brzegowe
+## B. Regressions and edge cases
 
-| # | Wpisz | Oczekiwane |
+| # | Type | Expected |
 |---|---|---|
-| B1 | `zwykly tekst bez znakow` | Wygląda dokładnie jak bez moda. |
-| B2 | `/help` | Komenda działa jak dotąd. |
-| B3 | `/s krzyk` (albo przełącznik Shout w Chatter) | Krzyk, wielkie litery, żółty kolor, jak dotąd. |
-| B4 | `<#ff00ff>test` | Tekst `<#ff00ff>test` w zwykłym kolorze (tag NIE zmienia koloru). |
-| B5 | `<color=red>x</color> <b>y</b>` | Widoczne dosłownie, bez czerwieni i pogrubienia. |
-| B6 | ` ;_; spacja na początku` | Zwykła wiadomość z `;_;`. |
-| B7 | `;;;` / `<<<>>>` / `;<>;` | `;;;` = komenda (jak przed modem); pozostałe widoczne dosłownie. |
-| B8 | `a;b;c <x> d;e` | Widoczne w całości. |
-| B9 | bardzo długa wiadomość (wklej ~500 znaków z wieloma `;` i `<`/`>`) | Widoczna w całości, bez błędów w logu. |
-| B10 | pusty Enter | Nic się nie dzieje (jak w vanilli). |
-| B11 | Konsola F5: `help;help` (jeśli masz devcommands) | Dwie komendy jak dotąd (mod nie zmienia konsoli). |
-| B12 | Tabliczka: wpisz `<color=red>test</color>` | Tabliczka działa jak przed modem (mod jej nie dotyka). |
-| B13 | Ping na mapie (klik środkowym) | Ping działa jak dotąd. |
-| B14 | `General.CommandsOnlyAtStart = false` (F1 / config) i A3 | Stare zachowanie: `;_;` znika. Przywróć `true`. |
-| B15 | `General.KeepAngleBrackets = false` i A4 | Stare zachowanie: spacje zamiast `>`/`<`. Przywróć `true`. |
+| B1 | `plain text without special characters` | Looks exactly as without the mod. |
+| B2 | `/help` | The command works as before. |
+| B3 | `/s shout` (or the Shout toggle in Chatter) | Shout, capital letters, yellow, as before. |
+| B4 | `<#ff00ff>test` | The text `<#ff00ff>test` in the normal colour (the tag does NOT change the colour). |
+| B5 | `<color=red>x</color> <b>y</b>` | Shown literally, no red and no bold. |
+| B6 | ` ;_; leading space` | Ordinary message with `;_;`. |
+| B7 | `;;;` / `<<<>>>` / `;<>;` | `;;;` = command (as before the mod); the others are shown literally. |
+| B8 | `a;b;c <x> d;e` | Fully visible. |
+| B9 | a very long message (paste ~500 characters with many `;` and `<`/`>`) | Fully visible, no errors in the log. |
+| B10 | empty Enter | Nothing happens (as in vanilla). |
+| B11 | F5 console: `help;help` (if you have devcommands) | Two commands as before (the mod does not change the console). |
+| B12 | Sign: type `<color=red>test</color>` | The sign works as before the mod (the mod does not touch it). |
+| B13 | Map ping (middle click) | Ping works as before. |
+| B14 | `General.CommandsOnlyAtStart = false` (F1 / config) and A3 | Old behaviour: `;_;` disappears. Set it back to `true`. |
+| B15 | `General.KeepAngleBrackets = false` and A4 | Old behaviour: spaces instead of `>`/`<`. Set it back to `true`. |
 
-## C. Multiplayer (jeśli możesz, z drugim graczem)
+## C. Multiplayer (with a second player, if you can)
 
-| # | Test | Oczekiwane |
+| # | Test | Expected |
 |---|---|---|
-| C1 | Ty (z modem) piszesz `smutno mi ;_;` | Drugi gracz (z modem lub bez) widzi całość. |
-| C2 | Drugi gracz bez moda pisze `hej >.<` | Ty widzisz `hej >.<`; on u siebie nadal widzi `hej  . ` (jego gra zamienia przy odbiorze). |
-| C3 | Drugi gracz bez moda (z Server Devcommands) pisze `smutno mi ;_;` | Jego gra dzieli wiadomość przed wysłaniem – do Ciebie dociera `smutno mi`. Na to mod po Twojej stronie nie ma wpływu. |
+| C1 | You (with the mod) type `feeling sad ;_;` | The other player (with or without the mod) sees all of it. |
+| C2 | The other player without the mod types `hey >.<` | You see `hey >.<`; they still see `hey  . ` on their side (their game replaces it on receipt). |
+| C3 | The other player without the mod (with Server Devcommands) types `feeling sad ;_;` | Their game splits the message before sending – `feeling sad` reaches you. The mod on your side cannot affect this. |
 
 ## D. Log
 
-Po testach: w `BepInEx\LogOutput.log` brak `[Error` i brak `[Warning :Chat Fixer]`; folder z crashami gry pusty.
-Linie `[Info   :Chat Fixer] [debug] ...` pokazują decyzje moda (zwykła wiadomość / komenda) – przy zgłaszaniu błędu dołącz je.
+After the tests: no `[Error` and no `[Warning :Chat Fixer]` in `BepInEx\LogOutput.log`; the game's crash folder is empty.
+The `[Info   :Chat Fixer] [debug] ...` lines show the mod's decisions (ordinary message / command) – include them when reporting a bug.
 
-## E. Komenda `;shrug` (1.1.0)
+## E. The `;shrug` command (1.1.0)
 
-| # | Wpisz | Oczekiwane |
+| # | Type | Expected |
 |---|---|---|
-| E1 | `;shrug` | Na czacie i w dymku twoja wiadomość `¯\_(ツ)_/¯` (znak `ツ` czytelny, nie kwadracik). Brak komunikatu o błędzie/nieznanej komendzie. |
-| E2 | `;shrug no cóż` | `no cóż ¯\_(ツ)_/¯`. |
-| E3 | `;shrug a;b >.<` | `a;b >.< ¯\_(ツ)_/¯` w całości. |
+| E1 | `;shrug` | Your message `¯\_(ツ)_/¯` in chat and in the bubble (the `ツ` character is readable, not a box). No error/unknown command message. |
+| E2 | `;shrug oh well` | `oh well ¯\_(ツ)_/¯`. |
+| E3 | `;shrug a;b >.<` | `a;b >.< ¯\_(ツ)_/¯` in full. |
 | E4 | `/shrug hm` | `hm ¯\_(ツ)_/¯`. |
-| E5 | Konsola F5: `shrug test` | `test ¯\_(ツ)_/¯` na czacie. |
-| E6 | `hej ;shrug` | Zwykła wiadomość `hej ;shrug` (to nie jest komenda). |
-| E7 | `Commands.EnableShrug = false`, potem `;shrug` | Zachowanie jak przed 1.1 (Server Devcommands: nieznana komenda `shrug`). Przywróć `true`. |
+| E5 | F5 console: `shrug test` | `test ¯\_(ツ)_/¯` in chat. |
+| E6 | `hey ;shrug` | Ordinary message `hey ;shrug` (this is not a command). |
+| E7 | `Commands.EnableShrug = false`, then `;shrug` | Behaves as before 1.1 (Server Devcommands: unknown command `shrug`). Set it back to `true`. |
 
-## F. Komenda `;kiss` (1.1.0)
+## F. The `;kiss` command (1.1.0)
 
-| # | Test | Oczekiwane |
+| # | Test | Expected |
 |---|---|---|
-| F1 | Sam w świecie: `;kiss` | Przez ok. 2,5 s nad twoją głową lecą serduszka. Na czacie nic się nie pojawia. |
-| F2 | `/kiss`, konsola F5 `kiss` | Jak F1. |
-| F3 | `;kiss` kilka razy szybko | Najwyżej jeden wyzwalacz na sekundę, bez błędów w logu. |
-| F4 | `Commands.KissRadius = 5`, `KissHeartsSeconds = 6` (F1) | Dłuższa emisja; zasięg sprawdzisz w G. Przywróć 1.5 / 2.5. |
-| F5 | `Commands.EnableKiss = false`, `;kiss` | Brak serduszek, zachowanie jak przed 1.1. Przywróć `true`. |
+| F1 | Alone in the world: `;kiss` | For about 2.5 s hearts fly above your head. Nothing appears in chat. |
+| F2 | `/kiss`, F5 console `kiss` | Same as F1. |
+| F3 | `;kiss` several times quickly | At most one trigger per second, no errors in the log. |
+| F4 | `Commands.KissRadius = 5`, `KissHeartsSeconds = 6` (F1) | Longer emission; the range is checked in G. Set back to 1.5 / 2.5. |
+| F5 | `Commands.EnableKiss = false`, `;kiss` | No hearts, behaves as before 1.1. Set it back to `true`. |
 
-## G. `;kiss` w multiplayerze (2 graczy, najlepiej 3)
+## G. `;kiss` in multiplayer (2 players, ideally 3)
 
-| # | Ustawienie | Oczekiwane |
+| # | Setup | Expected |
 |---|---|---|
-| G1 | Obaj z modem, stoicie ~1 m od siebie, A pisze `;kiss` | A i B widzą serduszka nad A i nad B. |
-| G2 | Obaj z modem, B stoi ~3 m od A, A pisze `;kiss` | Serduszka tylko nad A (u obu graczy). |
-| G3 | Trzeci gracz C z modem stoi daleko (20 m) i patrzy | C widzi serduszka nad A i B (jeśli ma ich wczytanych). |
-| G4 | B **bez moda**, ~1 m, A pisze `;kiss` | A widzi serduszka nad sobą i nad B. B nie widzi nic, nie ma błędów w logu B, gra B działa normalnie. |
-| G5 | B **bez moda** pisze `;kiss` | Zachowanie u B jak bez moda (u niego to zwykła wiadomość/komenda SDC). A nie widzi serduszek. |
-| G6 | `;shrug` od A | B (z modem i bez) widzi `¯\_(ツ)_/¯` na czacie. |
-| G7 | Serwer dedykowany bez moda | G1 działa (serwer tylko przekazuje RPC). |
+| G1 | Both with the mod, standing ~1 m apart, A types `;kiss` | A and B see hearts above A and above B. |
+| G2 | Both with the mod, B stands ~3 m from A, A types `;kiss` | Hearts only above A (for both players). |
+| G3 | A third player C with the mod stands far away (20 m) and watches | C sees hearts above A and B (if C has them loaded). |
+| G4 | B **without the mod**, ~1 m, A types `;kiss` | A sees hearts above themselves and above B. B sees nothing, there are no errors in B's log, B's game works normally. |
+| G5 | B **without the mod** types `;kiss` | B gets the same behaviour as without the mod (for them it is an ordinary message/SDC command). A sees no hearts. |
+| G6 | `;shrug` from A | B (with and without the mod) sees `¯\_(ツ)_/¯` in chat. |
+| G7 | Dedicated server without the mod | G1 works (the server only forwards the RPC). |
 
-Do zgłoszenia: z `DebugLogging = true` w logu powinny być linie `Kiss sent: N player(s) within 1.5 m` (nadawca) i
-`Kiss from peer ...: hearts above N/M player(s)` (każdy klient z modem).
+For reports: with `DebugLogging = true` the log should contain the lines `Kiss sent: N player(s) within 1.5 m` (sender) and
+`Kiss from peer ...: hearts above N/M player(s)` (every client with the mod).
 
-## H. Wiadomości z `?` i `:` (1.2.0)
+## H. Messages with `?` and `:` (1.2.0)
 
-| # | Wpisz | Oczekiwane |
+| # | Type | Expected |
 |---|---|---|
-| H1 | `test:cos?` | Wysłane i widoczne w całości. W logu brak nowego `IndexOutOfRangeException`. |
-| H2 | `http://example.com/?q=1` | Widoczne w całości. |
-| H3 | `a?b:c` | Widoczne jako `a?b:c` (bez moda SDC zamieniał na `c`). |
-| H4 | `:?`, `?:`, `co?:)`, `true?tak:nie` | Widoczne dosłownie. |
-| H5 | `kup <input> drewna` | Wysłane dosłownie, bez okna wpisywania SDC. |
-| H6 | `a:b`, `a?`, `pytanie? odp: tak` | Widoczne dosłownie (jak dotąd). |
-| H7 | `;shrug test:cos?` | `test:cos? ¯\_(ツ)_/¯`. |
-| H8 | Regresja komend: konsola F5 lub `/` z składnią SDC, której używasz (np. alias/bind z `?:`) | Działa jak przed 1.2.0. |
-| H9 | `General.LiteralPlainMessages = false`, potem H1 | Stare zachowanie (wiadomość ginie, błąd w logu). Przywróć `true`. |
+| H1 | `test:what?` | Sent and fully visible. No new `IndexOutOfRangeException` in the log. |
+| H2 | `http://example.com/?q=1` | Fully visible. |
+| H3 | `a?b:c` | Shown as `a?b:c` (without the mod SDC turned it into `c`). |
+| H4 | `:?`, `?:`, `what?:)`, `true?yes:no` | Shown literally. |
+| H5 | `buy <input> wood` | Sent literally, without the SDC input window. |
+| H6 | `a:b`, `a?`, `question? ans: yes` | Shown literally (as before). |
+| H7 | `;shrug test:what?` | `test:what? ¯\_(ツ)_/¯`. |
+| H8 | Command regression: F5 console or `/` with SDC syntax you use (e.g. an alias/bind with `?:`) | Works as before 1.2.0. |
+| H9 | `General.LiteralPlainMessages = false`, then H1 | Old behaviour (the message is lost, error in the log). Set it back to `true`. |

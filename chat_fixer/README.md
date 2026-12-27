@@ -1,168 +1,168 @@
 # Chat Fixer (Valheim, BepInEx)
 
-Mod kliencki, który:
+A client-side mod that:
 
-1. traktuje wiadomość czatu jako komendę **tylko wtedy, gdy znak komendy (`/` albo `;`) jest jej pierwszym znakiem**,
-2. pokazuje `<` i `>` w czacie dosłownie, zamiast zamieniać je na spacje,
-3. wysyła zwykłe wiadomości dosłownie, także te z `?` i `:` (np. `test:cos?`, linki) – od 1.2.0,
-4. dodaje komendy `;shrug` (wysyła `¯\_(ツ)_/¯`) i `;kiss` (serduszka nad tobą i graczami obok) – od wersji 1.1.0.
+1. treats a chat message as a command **only when the command character (`/` or `;`) is its first character**,
+2. shows `<` and `>` in chat literally instead of turning them into spaces,
+3. sends ordinary messages literally, including those with `?` and `:` (e.g. `test:what?`, links) – since 1.2.0,
+4. adds the commands `;shrug` (sends `¯\_(ツ)_/¯`) and `;kiss` (hearts above you and nearby players) – since 1.1.0.
 
-Dzięki temu można pisać `smutno mi ;_;`, `hej >w<`, `hej >.<`, `a ; b`.
+This lets you write `feeling sad ;_;`, `hey >w<`, `hey >.<`, `a ; b`.
 
-| Wpisana wiadomość | Wynik z modem |
+| Typed message | Result with the mod |
 |---|---|
-| `;komenda arg` | komenda (jak dotąd) |
-| `;_; smutno mi` | komenda (jak dotąd) |
-| `smutno mi ;_;` | zwykła wiadomość, widoczna w całości |
-| `>w< hej` | zwykła wiadomość, `>` i `<` widoczne |
-| `hej >.<` | zwykła wiadomość, widoczna w całości |
-| `a ; b` | zwykła wiadomość, `;` widoczne |
-| `/komenda a;b` | komenda (wielokomendowość Server Devcommands działa jak dotąd) |
-| ` ;_;` (spacja na początku) | zwykła wiadomość |
+| `;command arg` | command (as before) |
+| `;_; feeling sad` | command (as before) |
+| `feeling sad ;_;` | ordinary message, fully visible |
+| `>w< hey` | ordinary message, `>` and `<` visible |
+| `hey >.<` | ordinary message, fully visible |
+| `a ; b` | ordinary message, `;` visible |
+| `/command a;b` | command (Server Devcommands' multiple commands per line work as before) |
+| ` ;_;` (leading space) | ordinary message |
 
-## Skąd brały się błędy (ustalone w dekompilacji: Valheim 1.0.21, Unity 6000.0, BepInEx 5.4.23.5)
+## Where the bugs came from (found by decompiling: Valheim 1.0.21, Unity 6000.0, BepInEx 5.4.23.5)
 
-**`;` znika / „działa jak komenda” w środku wiadomości – to NIE jest vanilla, tylko mod Server Devcommands (JereKuusela, 1.116.0).**
+**`;` disappears / "acts as a command" in the middle of a message – this is NOT vanilla, it is the Server Devcommands mod (JereKuusela, 1.116.0).**
 
-- Vanilla `Chat.InputText()` zamienia wiadomość bez `/` na `"say " + tekst` i woła `Terminal.TryRunCommand`. Vanilla w ogóle nie używa `;`.
-- Server Devcommands ma prefix Harmony na `Terminal.TryRunCommand` (`ServerDevcommands.TryRunCommand.Prefix`), który przy opcjach
-  `Improved chat = true` i `Multiple commands per line = true` (obie domyślnie włączone, tak też jest w Twoim configu)
-  dzieli KAŻDĄ linię czatu na `;` (`ServerDevcommands.MultiCommands.Split` → `string.Split(';')` + `Trim`).
-  `say smutno mi ;_;` staje się trzema komendami: `say smutno mi`, `_`, `` – dlatego reszta tekstu znika,
-  a `;komenda` „działa” jako komenda (`say ` + `komenda arg`).
-- Dzieje się to po stronie **klienta, który wysyła** wiadomość.
+- Vanilla `Chat.InputText()` turns a message without `/` into `"say " + text` and calls `Terminal.TryRunCommand`. Vanilla does not use `;` at all.
+- Server Devcommands has a Harmony prefix on `Terminal.TryRunCommand` (`ServerDevcommands.TryRunCommand.Prefix`) which, with the options
+  `Improved chat = true` and `Multiple commands per line = true` (both enabled by default, and also in your config),
+  splits EVERY chat line at `;` (`ServerDevcommands.MultiCommands.Split` → `string.Split(';')` + `Trim`).
+  `say feeling sad ;_;` becomes three commands: `say feeling sad`, `_`, `` – so the rest of the text disappears,
+  and `;command` "works" as a command (`say ` + `command arg`).
+- This happens on the **client that sends** the message.
 
-**`<` i `>` zamieniane na spacje – vanilla, plus drugi raz w Chatter.**
+**`<` and `>` turned into spaces – vanilla, plus a second time in Chatter.**
 
-- Vanilla: `Chat.OnNewChatMessage` → wywołanie zwrotne po sprawdzeniu uprawnień
-  (`Chat.<>c__DisplayClass12_0.<OnNewChatMessage>g__OnCheckPermissionAsyncCompleted|0`) robi
-  `text = text.Replace('<', ' ').Replace('>', ' ')`. To prymitywna ochrona przed wstrzykiwaniem tagów Rich Text
-  (TextMeshPro) przez innych graczy. Z tego tekstu korzystają zwykłe okno czatu (`Terminal.AddString`) i dymek nad głową (`Chat.AddInworldText`).
-- Chatter do wersji 2.13.0 (ComfyMods) ma własny panel czatu i w `Chatter.ChatPatch.OnNewChatMessagePrefix` robi to samo:
+- Vanilla: `Chat.OnNewChatMessage` → the callback after the permission check
+  (`Chat.<>c__DisplayClass12_0.<OnNewChatMessage>g__OnCheckPermissionAsyncCompleted|0`) does
+  `text = text.Replace('<', ' ').Replace('>', ' ')`. This is a crude protection against other players injecting Rich Text
+  (TextMeshPro) tags. The regular chat window (`Terminal.AddString`) and the speech bubble (`Chat.AddInworldText`) both use this text.
+- Chatter up to version 2.13.0 (ComfyMods) has its own chat panel and does the same in `Chatter.ChatPatch.OnNewChatMessagePrefix`:
   `Regex.Replace(text, "(<|>)", " ")`.
-- Dzieje się to po stronie **każdego klienta, który odbiera** wiadomość (także nadawcy, bo on też dostaje swoją wiadomość).
-  Przy wysyłaniu i na serwerze tekst nie jest zmieniany (serwer tylko przekazuje RPC `ChatMessage` / `Say`).
+- This happens on **every client that receives** the message (including the sender, who also receives their own message).
+  The text is not changed when sending or on the server (the server only forwards the `ChatMessage` / `Say` RPC).
 
-Wniosek: wystarczy mod **wyłącznie kliencki**. Na serwerze nic nie trzeba instalować.
+Conclusion: a **client-only** mod is enough. Nothing has to be installed on the server.
 
-## Jak działa mod (Harmony, minimalne patche)
+## How the mod works (Harmony, minimal patches)
 
-| Patch | Cel | Co robi |
+| Patch | Target | What it does |
 |---|---|---|
-| prefix + finalizer | `Chat.InputText` | Sprawdza pierwszy znak wpisanego tekstu. Jeśli nie jest `/` ani `;`, oznacza wiadomość jako zwykłą na czas tego wywołania. |
-| prefix | `ServerDevcommands.MultiCommands.Split` (tylko gdy SDC jest zainstalowany) | Dla zwykłej wiadomości zwraca ją w całości, bez dzielenia na `;`. Komendy, konsola F5, bindy i aliasy działają jak dotąd. |
-| transpiler | callback w `Chat.OnNewChatMessage` | Zamienia dwa wywołania `string.Replace('<'/'>', ' ')` na funkcję moda. |
-| transpiler | `Chatter.ChatPatch.OnNewChatMessagePrefix` (tylko Chatter do 2.13.0) | Zamienia `Regex.Replace(text, "(<|>)", " ")` na funkcję moda. |
+| prefix + finalizer | `Chat.InputText` | Checks the first character of the typed text. If it is neither `/` nor `;`, marks the message as ordinary for the duration of the call. |
+| prefix | `ServerDevcommands.MultiCommands.Split` (only when SDC is installed) | Returns an ordinary message whole, without splitting at `;`. Commands, the F5 console, binds and aliases work as before. |
+| transpiler | callback in `Chat.OnNewChatMessage` | Replaces the two `string.Replace('<'/'>', ' ')` calls with the mod's function. |
+| transpiler | `Chatter.ChatPatch.OnNewChatMessagePrefix` (only Chatter up to 2.13.0) | Replaces `Regex.Replace(text, "(<|>)", " ")` with the mod's function. |
 
-Funkcja moda nie usuwa nawiasów, tylko wstawia po każdym `<` niewidoczny znak U+200B (zero width space).
-Dzięki temu `<` nie może rozpocząć tagu TextMeshPro: `<#ff00ff>` i `<color=red>` wyświetlą się jako tekst,
-a nie zmienią koloru. TextMeshPro zawsze ma glif dla U+200B (generuje go sam), więc nie pojawi się „kwadracik”.
+The mod's function does not remove the brackets, it only inserts an invisible U+200B character (zero width space) after every `<`.
+This way `<` cannot start a TextMeshPro tag: `<#ff00ff>` and `<color=red>` are displayed as text
+and do not change the colour. TextMeshPro always has a glyph for U+200B (it generates one itself), so no "box" appears.
 
-### Kompromis Rich Text
+### Rich Text trade-off
 
-- W **czacie** priorytetem są dosłowne znaki, więc tagi Rich Text wpisane w czacie **nie działają** (wyświetlają się jako tekst).
-  To jest też bezpieczniejsze: nikt nie wstawi do Twojego czatu np. `<size=500>` czy fałszywego koloru/nicka.
-  W vanilli tagi też nie działały (nawiasy były zamieniane na spacje), więc nie tracisz żadnej funkcji.
-- **Tabliczki/znaki, przypinki na mapie itd.** mają osobny kod (`Sign`, `TextInput`, `Minimap`) i mod ich nie dotyka – działa tam to, co działało wcześniej.
-- Mod zmienia tylko to, co **Ty widzisz**. Gracze bez moda nadal zobaczą u siebie spacje zamiast `<` `>` (tak robi ich gra przy odbiorze).
-  Problem z `;` jest po stronie nadawcy, więc tu mod pomaga każdemu: Twoje `smutno mi ;_;` dociera do innych w całości.
+- In **chat** literal characters take priority, so Rich Text tags typed in chat **do not work** (they are shown as text).
+  This is also safer: nobody can put e.g. `<size=500>` or a fake colour/name into your chat.
+  Tags did not work in vanilla either (the brackets were turned into spaces), so you lose no feature.
+- **Signs, map pins etc.** have separate code (`Sign`, `TextInput`, `Minimap`) which the mod does not touch – whatever worked there before still works.
+- The mod only changes what **you see**. Players without the mod still see spaces instead of `<` `>` (their game does this on receipt).
+  The `;` problem is on the sender's side, so here the mod helps everyone: your `feeling sad ;_;` reaches others in full.
 
-## Wiadomości z `?` i `:` (1.2.0)
+## Messages with `?` and `:` (1.2.0)
 
-**Objaw:** `test:cos?` się nie wysyła. W `LogOutput.log` jest wtedy `IndexOutOfRangeException: Index was outside the bounds of the array.`
-(w Twoim logu 35 razy, ślad: `Chat.InputText` ← `Terminal.SendInput` ← `Chatter...OnChatterTextInputFieldSubmit`).
+**Symptom:** `test:what?` is not sent. `LogOutput.log` then contains `IndexOutOfRangeException: Index was outside the bounds of the array.`
+(35 times in your log, trace: `Chat.InputText` ← `Terminal.SendInput` ← `Chatter...OnChatterTextInputFieldSubmit`).
 
-**Przyczyna: Server Devcommands, po stronie nadawcy (to nie vanilla, nie Chatter, nie Chat Fixer).** Prefiks SDC na
-`Terminal.TryRunCommand` przepuszcza każdą linię czatu (`say ...`) przez `TryRunCommand.CheckLogic`, które dla każdego słowa
-(rozdzielonego spacją; przy jednym `=` – części po `=`) woła `Parse.Logic`: to składnia warunkowa SDC `warunek?a:b`.
-Jeśli słowo zawiera i `?`, i `:` (w dowolnej kolejności), SDC dzieli je na `?`, potem na `:` i:
-- gdy po `?` nie ma `:` (np. `test:cos?`, `http://x.pl?y`, `x=a:b?`) – sięga poza tablicę → wyjątek → wiadomość nie wychodzi;
-- w przeciwnym razie podmienia słowo: `a?b:c` → `c` (albo `b`, jeśli akurat trzymasz klawisz A – SDC traktuje warunek jako klawisz),
-  `true?tak:nie` → `tak`, `?:` → nic, `co?:)` → `)`.
-Nie dotyczy: `a:b`, `a?`, `pytanie? odp: tak` (znaki w różnych słowach). Wiadomość ginie przed wysłaniem, odbiorcy nic nie dostają.
+**Cause: Server Devcommands, on the sender's side (not vanilla, not Chatter, not Chat Fixer).** The SDC prefix on
+`Terminal.TryRunCommand` passes every chat line (`say ...`) through `TryRunCommand.CheckLogic`, which calls `Parse.Logic` for every word
+(separated by spaces; with a single `=`, for the part after `=`): this is SDC's conditional syntax `condition?a:b`.
+If a word contains both `?` and `:` (in any order), SDC splits it at `?`, then at `:` and:
+- when there is no `:` after `?` (e.g. `test:what?`, `http://x.pl?y`, `x=a:b?`) – it reads past the end of the array → exception → the message is not sent;
+- otherwise it replaces the word: `a?b:c` → `c` (or `b` if you happen to be holding the A key – SDC treats the condition as a key),
+  `true?yes:no` → `yes`, `?:` → nothing, `what?:)` → `)`.
+Not affected: `a:b`, `a?`, `question? ans: yes` (the characters are in different words). The message is lost before it is sent, so the recipients get nothing.
 
-**Poprawka:** dla zwykłej wiadomości (pierwszy znak nie jest `/` ani `;`) mod pomija `CheckLogic` (zwraca tekst bez zmian) i
-`TerminalUtils.TryResolveInputPlaceholders` (SDC otwierałby okno wpisywania dla `<input>` w treści). Komendy (`/...`, `;...`, konsola F5,
-bindy, aliasy) dalej mają pełną składnię SDC. Opcja: `General.LiteralPlainMessages` (domyślnie `true`).
+**Fix:** for an ordinary message (first character is neither `/` nor `;`) the mod skips `CheckLogic` (returns the text unchanged) and
+`TerminalUtils.TryResolveInputPlaceholders` (SDC would open an input window for `<input>` in the text). Commands (`/...`, `;...`, the F5 console,
+binds, aliases) still have the full SDC syntax. Option: `General.LiteralPlainMessages` (default `true`).
 
-## Komendy `;shrug` i `;kiss` (1.1.0)
+## The `;shrug` and `;kiss` commands (1.1.0)
 
-| Wpisz | Efekt |
+| Type | Effect |
 |---|---|
-| `;shrug` | Na czat (zwykła wiadomość „say”, widzą ją wszyscy, także bez moda) idzie `¯\_(ツ)_/¯`. |
-| `;shrug no cóż` | Idzie `no cóż ¯\_(ツ)_/¯` – dopisany tekst trafia **przed** emotkę (jak w Discordzie). Tekst jest brany dosłownie, łącznie z `;`, `<`, `>`. |
-| `;kiss` | Przez 2,5 s nad tobą i każdym graczem w promieniu 1,5 m od ciebie lecą serduszka. Widzą to wszyscy gracze **z modem**. Tekst po `;kiss` jest ignorowany. |
-| `/shrug`, `/kiss` | Działa tak samo (to samo przechwycenie, ta sama zasada „znak komendy tylko na początku”). |
-| konsola F5: `shrug`, `kiss` | Działa (zarejestrowane jako `Terminal.ConsoleCommand`, więc też w bindach/aliasach Server Devcommands). |
-| `hej ;shrug`, ` ;kiss`, `;shrugx` | To NIE są komendy moda – zwykła wiadomość / dotychczasowe zachowanie. |
+| `;shrug` | Sends `¯\_(ツ)_/¯` to chat (an ordinary "say" message, seen by everyone, also without the mod). |
+| `;shrug oh well` | Sends `oh well ¯\_(ツ)_/¯` – the added text goes **before** the emote (as in Discord). The text is taken literally, including `;`, `<`, `>`. |
+| `;kiss` | For 2.5 s hearts fly above you and every player within 1.5 m of you. All players **with the mod** see it. Text after `;kiss` is ignored. |
+| `/shrug`, `/kiss` | Work the same way (same interception, same "command character only at the start" rule). |
+| F5 console: `shrug`, `kiss` | Work (registered as `Terminal.ConsoleCommand`, so also in Server Devcommands binds/aliases). |
+| `hey ;shrug`, ` ;kiss`, `;shrugx` | These are NOT mod commands – ordinary message / previous behaviour. |
 
-**Jak to jest podpięte.** Wiadomość czatu zaczynająca się od `;` lub `/` i od nazwy `shrug`/`kiss` jest obsługiwana przez mod już
-w prefiksie `Chat.InputText` (ten sam, który od 1.0 rozpoznaje „komendę na początku”), a oryginalne `InputText` jest wtedy pomijane.
-Dzięki temu linia nie trafia do `Terminal.TryRunCommand`, więc Server Devcommands nie dzieli jej na `;` i nie wypisuje błędu pustego `say`;
-działa to też bez Server Devcommands (vanilla w ogóle nie zna `;`). Każda inna wiadomość idzie dokładnie tą samą drogą co w 1.0.
-Dodatkowo nazwy są rejestrowane jako `Terminal.ConsoleCommand` (jeśli inny mod już ma komendę o tej nazwie, mod jej nie nadpisuje
-i pisze ostrzeżenie; `;shrug`/`;kiss` w czacie działają wtedy dalej).
+**How it is hooked up.** A chat message that starts with `;` or `/` followed by the name `shrug`/`kiss` is handled by the mod already
+in the `Chat.InputText` prefix (the same one that has recognised a "command at the start" since 1.0), and the original `InputText` is then skipped.
+The line therefore never reaches `Terminal.TryRunCommand`, so Server Devcommands does not split it at `;` and does not print an empty `say` error;
+it also works without Server Devcommands (vanilla does not know `;` at all). Every other message takes exactly the same path as in 1.0.
+The names are also registered as `Terminal.ConsoleCommand` (if another mod already has a command with that name, the mod does not overwrite it
+and logs a warning; `;shrug`/`;kiss` in chat still work then).
 
-**Synchronizacja serduszek.** Nadawca wybiera graczy (`Player.GetPlayersInRange` od swojej pozycji, odległość 3D, siebie zawsze)
-i wysyła jeden routowany RPC `ValheimChatFixer_KissHearts` do wszystkich (`ZRoutedRpc.Everybody`) z listą ich `ZDOID`.
-Vanilla obsługuje go od razu lokalnie u nadawcy, a serwer przekazuje go pozostałym graczom. Każdy klient z modem rysuje serduszka
-nad tymi graczami, których ma wczytanych. Ochrona przed spamem: 1 s przerwy po stronie nadawcy, 0,5 s na nadawcę po stronie odbiorcy, maks. 32 graczy.
-Efekt serduszek to kod z Twojego moda CouplesEmotes (`HeartsEffect.cs`), przeniesiony z czasem emisji.
+**Heart synchronisation.** The sender picks the players (`Player.GetPlayersInRange` from their position, 3D distance, always including themselves)
+and sends one routed RPC `ValheimChatFixer_KissHearts` to everyone (`ZRoutedRpc.Everybody`) with the list of their `ZDOID`s.
+Vanilla handles it immediately on the sender's side, and the server forwards it to the other players. Every client with the mod draws hearts
+above those of the players it has loaded. Spam protection: 1 s cooldown on the sender's side, 0.5 s per sender on the receiver's side, max. 32 players.
+The heart effect is code from the CouplesEmotes mod (`HeartsEffect.cs`), ported with an added emission time.
 
-**Gracze bez moda.** Vanilla `ZRoutedRpc.HandleRoutedRPC` po prostu ignoruje nieznany RPC (bez błędu, bez logu), także serwer bez moda
-przekazuje go dalej bez zmian. Gracz bez moda: nie widzi serduszek, nic mu się nie psuje, nic nie dostaje na czat. Serwer nie potrzebuje moda.
-`;shrug` to zwykła wiadomość czatu, więc widzą ją wszyscy (pod warunkiem, że czcionka ma znak `ツ` – Valheim ma czcionki japońskie, ale to do sprawdzenia w grze).
+**Players without the mod.** Vanilla `ZRoutedRpc.HandleRoutedRPC` simply ignores an unknown RPC (no error, no log), and a server without the mod also
+forwards it unchanged. A player without the mod does not see the hearts, nothing breaks for them and nothing appears in their chat. The server does not need the mod.
+`;shrug` is an ordinary chat message, so everyone sees it (provided the font has the `ツ` character – Valheim has Japanese fonts, but this needs checking in game).
 
-## Instalacja
+## Installation
 
-1. Wymagany BepInEx dla Valheim (masz: BepInExPack 5.4.2351).
-2. Skopiuj `ValheimChatFixer.dll` (po zbudowaniu: `_local\dist\chat_fixer\` w katalogu repo) do `D:\Steam\steamapps\common\Valheim\BepInEx\plugins\ValheimChatFixer\`.
-3. Uruchom grę. W `BepInEx\LogOutput.log` powinna być linia:
+1. BepInEx for Valheim is required (you have: BepInExPack 5.4.2351).
+2. Copy `ValheimChatFixer.dll` (after building: `_local\dist\chat_fixer\` in the repo directory) to `D:\Steam\steamapps\common\Valheim\BepInEx\plugins\ValheimChatFixer\`.
+3. Start the game. `BepInEx\LogOutput.log` should contain the line:
    `[Info   :Chat Fixer] Patched: Chat.InputText=True, ServerDevcommands.Split=True, vanilla '<>' replace calls=2, Chatter '<>' filter calls=1`
-   (przy Chatterze 2.14.0+ na końcu `not needed`: nie ma on własnego filtra, bierze tekst z gry)
-4. Odinstalowanie: usuń folder `BepInEx\plugins\ValheimChatFixer` (i opcjonalnie `BepInEx\config\valheim.chatfixer.cfg`).
+   (with Chatter 2.14.0+ `not needed` instead of `1`: it has no filter of its own and takes the text from the game)
+4. Uninstalling: delete the folder `BepInEx\plugins\ValheimChatFixer` (and optionally `BepInEx\config\valheim.chatfixer.cfg`).
 
-Na serwerze dedykowanym instalacja nie jest potrzebna (mod i tak ładuje się tylko w `valheim.exe`).
+Installation on a dedicated server is not needed (the mod only loads in `valheim.exe` anyway).
 
-## Konfiguracja (`BepInEx\config\valheim.chatfixer.cfg`)
+## Configuration (`BepInEx\config\valheim.chatfixer.cfg`)
 
-| Opcja | Domyślnie | Opis |
+| Option | Default | Description |
 |---|---|---|
-| `General.CommandsOnlyAtStart` | `true` | Komenda tylko, gdy znak komendy jest pierwszym znakiem. `false` = stare zachowanie. |
-| `General.CommandStartChars` | `/;` | Znaki, które na początku wiadomości oznaczają komendę. |
-| `General.LiteralPlainMessages` | `true` | Zwykłe wiadomości wysyłane dosłownie: bez składni SDC `warunek?a:b` i bez okna `<input>`. Naprawia `test:cos?`. |
-| `General.KeepAngleBrackets` | `true` | `<` i `>` widoczne w czacie. `false` = stare zachowanie (spacje). |
-| `Commands.EnableShrug` | `true` | `;shrug` / `/shrug` / konsola `shrug`. `false` = `;shrug` zachowuje się jak przed 1.1. |
-| `Commands.EnableKiss` | `true` | Wysyłanie `;kiss`. |
-| `Commands.ShowKissHearts` | `true` | Pokazywanie serduszek (twoich i innych graczy z modem). |
-| `Commands.KissRadius` | `1.5` | Promień w metrach od gracza, który użył `;kiss` (0–20). |
-| `Commands.KissHeartsSeconds` | `2.5` | Jak długo pojawiają się nowe serduszka (0,5–15 s). |
-| `Debug.DebugLogging` | `false` | Szczegółowy log decyzji moda (z treścią wiadomości) w `LogOutput.log`. |
+| `General.CommandsOnlyAtStart` | `true` | A command only when the command character is the first character. `false` = old behaviour. |
+| `General.CommandStartChars` | `/;` | Characters that mean a command at the start of a message. |
+| `General.LiteralPlainMessages` | `true` | Ordinary messages are sent literally: without the SDC `condition?a:b` syntax and without the `<input>` window. Fixes `test:what?`. |
+| `General.KeepAngleBrackets` | `true` | `<` and `>` visible in chat. `false` = old behaviour (spaces). |
+| `Commands.EnableShrug` | `true` | `;shrug` / `/shrug` / console `shrug`. `false` = `;shrug` behaves as before 1.1. |
+| `Commands.EnableKiss` | `true` | Sending `;kiss`. |
+| `Commands.ShowKissHearts` | `true` | Showing hearts (yours and those of other players with the mod). |
+| `Commands.KissRadius` | `1.5` | Radius in metres from the player who used `;kiss` (0–20). |
+| `Commands.KissHeartsSeconds` | `2.5` | How long new hearts keep appearing (0.5–15 s). |
+| `Debug.DebugLogging` | `false` | Detailed log of the mod's decisions (including message text) in `LogOutput.log`. |
 
-Zmiany działają od razu (także przez ConfigurationManager, F1).
+Changes take effect immediately (also through ConfigurationManager, F1).
 
-Uwaga: spacja na początku (` ;_;`) oznacza zwykłą wiadomość – to celowe, „na początku” znaczy pierwszy znak.
+Note: a leading space (` ;_;`) means an ordinary message – this is intentional, "at the start" means the first character.
 
-## Budowanie
+## Building
 
-Nie trzeba .NET SDK ani NuGet. Potrzebny kompilator C# z Visual Studio / Build Tools (Roslyn `csc.exe`):
+No .NET SDK or NuGet needed. You need the C# compiler from Visual Studio / Build Tools (Roslyn `csc.exe`):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1                 # buduje ..\_local\dist\chat_fixer\ValheimChatFixer.dll i uruchamia testy offline
+powershell -ExecutionPolicy Bypass -File build.ps1                 # builds ..\_local\dist\chat_fixer\ValheimChatFixer.dll and runs the offline tests
 powershell -ExecutionPolicy Bypass -File build.ps1 -SkipTests
-powershell -ExecutionPolicy Bypass -File build.ps1 -ValheimDir "E:\Gry\Valheim"
+powershell -ExecutionPolicy Bypass -File build.ps1 -ValheimDir "E:\Games\Valheim"
 ```
 
-Kompilacja odbywa się względem DLL-i z Twojej instalacji gry (`valheim_Data\Managed`, `BepInEx\core`); nic z gry nie trafia do repo.
+It compiles against the DLLs of your game install (`valheim_Data\Managed`, `BepInEx\core`); nothing from the game goes into the repo.
 
-## Pliki
+## Files
 
-- `src\Plugin.cs` – plugin BepInEx, konfiguracja.
-- `src\ChatPatches.cs` – patche Harmony.
-- `src\ChatText.cs` – logika tekstu (bez Unity), testowalna offline.
-- `src\ChatCommands.cs` – rozpoznawanie `;shrug`/`;kiss`, tekst shrug (bez Unity).
-- `src\CommandPatches.cs` – rejestracja komend konsoli, RPC, wykonanie komend.
-- `src\KissHearts.cs` – wybór graczy w promieniu, RPC, format pakietu.
-- `src\HeartsEffect.cs` – serduszka (na podstawie CouplesEmotes).
-- `tests\OfflineTests.cs` – testy offline na prawdziwych `assembly_valheim.dll`, `ServerDevcommands.dll`, `Chatter.dll`.
-- `TESTS.md` – lista testów ręcznych w grze.
+- `src\Plugin.cs` – BepInEx plugin, configuration.
+- `src\ChatPatches.cs` – Harmony patches.
+- `src\ChatText.cs` – text logic (no Unity), testable offline.
+- `src\ChatCommands.cs` – recognising `;shrug`/`;kiss`, the shrug text (no Unity).
+- `src\CommandPatches.cs` – console command registration, RPC, running the commands.
+- `src\KissHearts.cs` – picking players within the radius, RPC, packet format.
+- `src\HeartsEffect.cs` – hearts (based on CouplesEmotes).
+- `tests\OfflineTests.cs` – offline tests on the real `assembly_valheim.dll`, `ServerDevcommands.dll`, `Chatter.dll`.
+- `TESTS.md` – list of manual in-game tests.
