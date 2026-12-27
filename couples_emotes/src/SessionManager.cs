@@ -131,8 +131,8 @@ namespace CouplesEmotes
             rot = frame * Quaternion.Euler(0f, pose.Yaw, 0f);
         }
 
-        private static readonly int GroundMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
-        private static readonly int ObstacleMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle");
+        internal static readonly int GroundMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
+        internal static readonly int ObstacleMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle");
 
         internal static bool GroundHeight(Vector3 p, out float h)
         {
@@ -472,6 +472,7 @@ namespace CouplesEmotes
                     body.linearVelocity = new Vector3(0f, v.y, 0f);
                     body.angularVelocity = Vector3.zero;
                 }
+                ObstacleCollision.Step(__instance); // after the pin: it looks at the spot the body is held at
             }
         }
 
@@ -511,6 +512,7 @@ namespace CouplesEmotes
                 return;
             }
             Current = null;
+            ObstacleCollision.Restore();
             var self = Player.m_localPlayer;
             if (self != null)
             {
