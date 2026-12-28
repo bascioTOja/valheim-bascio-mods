@@ -12,7 +12,7 @@ characters move into place together.
 - An emote wheel that looks and works like the game's own, with mouse and gamepad
 - Starts for both players at once, and either of you can end it by moving
 - Free camera during an emote, for screenshots from any angle
-- Hearts when you kiss
+- Hearts when you kiss, or any time with `;kiss` in chat
 - 14 languages, chosen automatically from your game settings
 
 ## [Zoom It](zoom_it/README.md)
