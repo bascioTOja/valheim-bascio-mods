@@ -68,7 +68,8 @@ if (-not $SkipTests) {
     $testExe = Join-Path $testDir "OfflineTests.exe"
     $bepinex = Join-Path $GameDir "BepInEx\core\BepInEx.dll"
     Copy-Item $dll, $bepinex $testDir -Force
-    $refs = "$managed\mscorlib.dll", "$managed\netstandard.dll", "$managed\System.dll", "$managed\System.Core.dll", $bepinex, $dll
+    $refs = "$managed\mscorlib.dll", "$managed\netstandard.dll", "$managed\System.dll", "$managed\System.Core.dll", "$managed\UnityEngine.CoreModule.dll",
+        "$managed\assembly_valheim.dll", "$managed\assembly_utils.dll", $bepinex, $dll
     & $csc -nologo -target:exe -nostdlib+ -noconfig "-out:$testExe" ($refs | ForEach-Object { "-r:$_" }) (Join-Path $root "tests\OfflineTests.cs")
     if ($LASTEXITCODE -ne 0) { throw "Test build failed" }
     & $testExe $GameDir (Join-Path $root "src")

@@ -1,8 +1,10 @@
 // Offline tests for Couples Emotes. Runs on .NET Framework, outside the game (no Unity runtime): the translations, the names
-// the code asks for, the game's language names and the move of old settings. They do not run the game.
+// the code asks for, the game's language names, the move of old settings and the ;kiss command. They do not run the game.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using BepInEx.Configuration;
@@ -15,15 +17,22 @@ static class OfflineTests
     static void Check(bool ok, string name, object detail = null)
     {
         if (ok) _pass++; else _fail++;
-        Console.WriteLine((ok ? "  PASS " : "  FAIL ") + name + (ok || detail == null ? "" : "  -> " + detail));
+        System.Console.WriteLine((ok ? "  PASS " : "  FAIL ") + name + (ok || detail == null ? "" : "  -> " + detail));
     }
 
     static int Main(string[] args)
     {
-        Console.OutputEncoding = Encoding.UTF8;
-        try { Translations(); Keys(args[1]); GameLanguages(args[0]); Migration(); }
+        System.Console.OutputEncoding = Encoding.UTF8;
+        // The game's own assemblies, for the ;kiss package.
+        AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
+        {
+            string dll = new AssemblyName(e.Name).Name + ".dll";
+            return new[] { @"valheim_Data\Managed", @"BepInEx\core" }.Select(d => Path.Combine(args[0], d, dll))
+                .Where(File.Exists).Select(Assembly.LoadFrom).FirstOrDefault();
+        };
+        try { Translations(); Keys(args[1]); GameLanguages(args[0]); Migration(); KissInput(); KissPackage(); }
         catch (Exception e) { Check(false, "unexpected exception", e); }
-        Console.WriteLine("\nRESULT: {0} passed, {1} failed", _pass, _fail);
+        System.Console.WriteLine("\nRESULT: {0} passed, {1} failed", _pass, _fail);
         return _fail == 0 ? 0 : 1;
     }
 
@@ -34,7 +43,7 @@ static class OfflineTests
 
     static void Translations()
     {
-        Console.WriteLine("[1] Translations");
+        System.Console.WriteLine("[1] Translations");
         var english = LangTable.All["English"];
         Check(LangTable.All.Count == 14, "14 languages", LangTable.All.Count);
         foreach (var lang in LangTable.All)
@@ -56,7 +65,7 @@ static class OfflineTests
 
     static void Keys(string src)
     {
-        Console.WriteLine("[2] Texts used by the code");
+        System.Console.WriteLine("[2] Texts used by the code");
         string code = string.Join("\n", Directory.GetFiles(src, "*.cs").Where(f => Path.GetFileName(f) != "LangTable.cs").Select(File.ReadAllText).ToArray());
         var used = Regex.Matches(code, "\"((?:msg|why|wheel)\\.\\w+)\"").Cast<Match>().Select(m => m.Groups[1].Value)
             .Concat(Regex.Matches(code, "\\bId = \"(\\w+)\"").Cast<Match>().SelectMany(m => new[] { "emote." + m.Groups[1].Value, "emote." + m.Groups[1].Value + ".short" }))
@@ -68,7 +77,7 @@ static class OfflineTests
 
     static void GameLanguages(string gameDir)
     {
-        Console.WriteLine("[3] Installed game");
+        System.Console.WriteLine("[3] Installed game");
         string data = Encoding.UTF8.GetString(File.ReadAllBytes(Path.Combine(gameDir, @"valheim_Data\resources.assets")));
         var m = Regex.Match(data, "English\"?,\"?Swedish[\\w\",]+");
         var names = m.Value.Replace("\"", "").Split(new[] { ',' });
@@ -78,7 +87,7 @@ static class OfflineTests
 
     static void Migration()
     {
-        Console.WriteLine("[4] Settings from 1.0.1");
+        System.Console.WriteLine("[4] Settings from 1.0.1");
         string file = Path.GetTempFileName();
         try
         {
@@ -95,4 +104,32 @@ static class OfflineTests
         }
         finally { File.Delete(file); }
     }
+
+    static void KissInput()
+    {
+        System.Console.WriteLine("[5] The ;kiss command");
+        foreach (var text in new[] { ";kiss", "/kiss", ";KISS", ";kiss for you", "/kiss  " })
+            Check(KissCommand.IsKiss(text), "\"" + text + "\" is the command");
+        foreach (var text in new[] { null, "", ";", "/", "kiss", " ;kiss", "hey ;kiss", ";kissx", ";kis", "; kiss", ";;kiss", ";shrug" })
+            Check(!KissCommand.IsKiss(text), "\"" + text + "\" is not the command");
+    }
+
+    static void KissPackage()
+    {
+        System.Console.WriteLine("[6] The ;kiss network package");
+        var ids = new List<ZDOID> { new ZDOID(111L, 1u), new ZDOID(222L, 7u), new ZDOID(333L, 99u) };
+        var back = KissCommand.ReadPackage(Received(KissCommand.BuildPackage(ids)));
+        Check(back != null && back.SequenceEqual(ids), "round trip with 3 players");
+        var many = Enumerable.Range(1, 50).Select(i => new ZDOID(i, (uint)i)).ToList();
+        back = KissCommand.ReadPackage(Received(KissCommand.BuildPackage(many)));
+        Check(back != null && back.Count == KissCommand.MaxTargets, "at most " + KissCommand.MaxTargets + " players");
+        var pkg = new ZPackage(); pkg.Write(99); pkg.Write(0);
+        Check(KissCommand.ReadPackage(Received(pkg)) == null, "unknown version ignored");
+        pkg = new ZPackage(); pkg.Write(KissCommand.ProtocolVersion); pkg.Write(5); pkg.Write(new ZDOID(1L, 1u));
+        Check(KissCommand.ReadPackage(Received(pkg)) == null, "truncated package ignored");
+        pkg = new ZPackage(); pkg.Write(KissCommand.ProtocolVersion); pkg.Write(-1);
+        Check(KissCommand.ReadPackage(Received(pkg)) == null, "negative count ignored");
+    }
+
+    static ZPackage Received(ZPackage sent) { return new ZPackage(sent.GetArray()); }
 }

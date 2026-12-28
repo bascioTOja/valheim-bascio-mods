@@ -10,7 +10,7 @@ Stand face to face, press **H**, pick an emote. Both characters move smoothly in
 - **Seven emotes for two**, from a quick hug to resting your head on your partner's lap.
 - **A wheel that feels like part of the game**, just like Valheim's own emote wheel, with mouse and gamepad.
 - **A free camera** during an emote: fly around and frame the perfect screenshot.
-- **Hearts** when you kiss, of course.
+- **Hearts** when you kiss, of course, or whenever you type `;kiss` in chat.
 - **14 languages**, chosen automatically from your game settings.
 
 ## The emotes
@@ -36,6 +36,9 @@ Stand face to face, press **H**, pick an emote. Both characters move smoothly in
 **Free camera:** press **Left Alt** during an emote. Fly with WASD, Space and Ctrl to go up and down, mouse wheel to change the speed,
 Left Shift to go faster. Press Left Alt again to return. The emote goes on in the meantime.
 
+**Hearts from chat:** type `;kiss` or `/kiss`. Hearts fly above you and everyone within 1.5 m of you for a moment. You can keep walking,
+nobody has to stand face to face, and every player with the mod sees them.
+
 ## Installation
 
 **Both players need the mod**, preferably in the same version. The server does not need it.
@@ -57,6 +60,10 @@ Change them in game with Configuration Manager (F1), or in `BepInEx\config\basci
 | `HugDuration` | `6` | Length of a hug in seconds, 0 = until you move |
 | `KissDuration` | `4` | Length of a kiss in seconds |
 | `ShowLabelAboveHead` | `true` | Briefly show the emote's name above the head |
+| `EnableKiss` | `true` | Turns the `;kiss` command on or off |
+| `ShowKissHearts` | `true` | Show the hearts from `;kiss`, yours and other players' |
+| `KissRadius` | `1.5` | Who else gets hearts from `;kiss`: players this close to you, in metres |
+| `KissHeartsSeconds` | `2.5` | How long the hearts from `;kiss` keep appearing, in seconds |
 | `FreeLookKey` | `LeftAlt` | Key for the free camera |
 | `FreeCamMaxDistance` | `40` | How far the free camera can fly, in metres, 0 = no limit |
 

@@ -62,6 +62,7 @@
     <Reference Include="assembly_valheim"><HintPath>$(LocalDir)\publicized\assembly_valheim.dll</HintPath></Reference>
     <Reference Include="assembly_utils"><HintPath>$(LocalDir)\publicized\assembly_utils.dll</HintPath></Reference>
     <Reference Include="assembly_guiutils"><HintPath>$(ManagedDir)\assembly_guiutils.dll</HintPath></Reference>
+    <Reference Include="gui_framework"><HintPath>$(ManagedDir)\gui_framework.dll</HintPath></Reference>
     <Reference Include="BepInEx"><HintPath>$(BepInExDir)\core\BepInEx.dll</HintPath></Reference>
     <Reference Include="0Harmony"><HintPath>$(BepInExDir)\core\0Harmony.dll</HintPath></Reference>
   </ItemGroup>

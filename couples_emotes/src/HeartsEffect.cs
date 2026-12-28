@@ -12,12 +12,17 @@ namespace CouplesEmotes
         public Transform Follow;
         public Vector3 LocalOffset;
         public float SpawnInterval = 0.28f;
+        public float Spread = 0.15f;
 
         private static Sprite _sprite;
         private static Material _material;
         private readonly List<Heart> _hearts = new List<Heart>();
         private float _next;
         private bool _emitting = true;
+        private float _emitUntil = float.PositiveInfinity;
+
+        // Effects started by Play, one per player.
+        private static readonly Dictionary<Transform, HeartsEffect> Timed = new Dictionary<Transform, HeartsEffect>();
 
         private class Heart
         {
@@ -28,6 +33,30 @@ namespace CouplesEmotes
         }
 
         public void StopEmitting() => _emitting = false;
+
+        /// <summary>Starts (or extends) hearts above <paramref name="target"/> for <paramref name="seconds"/>.</summary>
+        public static void Play(Transform target, float seconds)
+        {
+            float until = Time.time + seconds;
+            if (Timed.TryGetValue(target, out var fx) && fx != null && fx._emitting)
+            {
+                fx._emitUntil = Mathf.Max(fx._emitUntil, until);
+                return;
+            }
+            fx = new GameObject("CouplesEmotes_KissHearts").AddComponent<HeartsEffect>();
+            fx.Follow = target;
+            fx.LocalOffset = new Vector3(0f, 2f, 0f);
+            fx.SpawnInterval = 0.22f;
+            fx.Spread = 0.2f;
+            fx._emitUntil = until;
+            Timed[target] = fx;
+        }
+
+        private void OnDestroy()
+        {
+            // Follow may already be destroyed, but it is still the key.
+            if (!ReferenceEquals(Follow, null) && Timed.TryGetValue(Follow, out var fx) && ReferenceEquals(fx, this)) Timed.Remove(Follow);
+        }
 
         private static void EnsureAssets()
         {
@@ -61,8 +90,8 @@ namespace CouplesEmotes
 
         private void Update()
         {
-            if (Follow == null) _emitting = false;
-            else transform.position = Follow.TransformPoint(LocalOffset);
+            if (Follow == null || Time.time >= _emitUntil) _emitting = false;
+            if (Follow != null) transform.position = Follow.TransformPoint(LocalOffset);
 
             if (_emitting && Time.time >= _next)
             {
@@ -96,7 +125,7 @@ namespace CouplesEmotes
             EnsureAssets();
             var go = new GameObject("Heart");
             go.transform.SetParent(transform, true);
-            go.transform.position = transform.position + new Vector3(Random.Range(-0.15f, 0.15f), Random.Range(-0.05f, 0.1f), Random.Range(-0.15f, 0.15f));
+            go.transform.position = transform.position + new Vector3(Random.Range(-Spread, Spread), Random.Range(-0.05f, 0.1f), Random.Range(-Spread, Spread));
             var r = go.AddComponent<SpriteRenderer>();
             r.sprite = _sprite;
             if (_material != null) r.sharedMaterial = _material;

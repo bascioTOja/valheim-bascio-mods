@@ -17,8 +17,8 @@ No .NET SDK and no NuGet package downloads needed.
 `build.ps1` first builds `..\tools\Publicizer` and creates in `..\_local\publicized\` "publicized" copies of
 `assembly_valheim.dll` / `assembly_utils.dll` from your install (the folder is in .gitignore - do not commit it).
 
-The offline tests (`tests\OfflineTests.cs`) check the translations, that the installed game uses the same language names, and that
-settings from 1.0.1 are kept. They do not run the game.
+The offline tests (`tests\OfflineTests.cs`) check the translations, that the installed game uses the same language names, that
+settings from 1.0.1 are kept, and how `;kiss` is recognised and packed for the network. They do not run the game.
 
 ## Emotes and their poses
 
@@ -90,6 +90,7 @@ of a setting's identity.
 
 | Command | Description |
 |---|---|
+| `kiss` | the same as `;kiss` in chat; not registered if another mod already has a command with this name |
 | `ce_list` | list of emotes |
 | `ce_check <id>` | checks the partner and the place without starting |
 | `ce_solo <id> [A\|B]` | plays a role alone (singleplayer test, imaginary partner 0.8 m in front of you) |
@@ -104,6 +105,32 @@ of a setting's identity.
   also carries B's name and the reason as a `LangTable` key, so that A sees it in their own language; 1.0.x ignores both.
 - Each player writes `CouplesEmotes.pose = id|A/B|partner|session` to their ZDO; based on this all
   clients with the mod draw the overlay, the label and the hearts. Movement and the `attach_bed` animation are synchronised by vanilla.
+
+- `CouplesEmotes_KissHearts` (to everyone): protocol version and the ZDOIDs of the players who get hearts, at most 32. Cooldown: 1 s when
+  sending, 0.5 s per sender when receiving. Clients and servers without the mod ignore it.
+
+## The `;kiss` command
+
+`src\KissCommand.cs`. A prefix on `Chat.InputText` takes a line that starts with `;kiss` or `/kiss` and skips the original, so the line never
+reaches `Terminal.TryRunCommand`, where Server Devcommands would split it at `;`. Any text after the command is ignored. The command
+character has to be the first character. The sender picks the players (`Player.GetPlayersInRange`, always including themselves).
+
+Manual tests:
+
+| # | Test | Expected |
+|---|---|---|
+| 1 | Alone in the world: `;kiss`, `/kiss`, console `kiss` | For about 2.5 s hearts fly above your head. Nothing appears in chat. |
+| 2 | `;kiss` several times quickly | At most one trigger per second, no errors in the log. |
+| 3 | `hey ;kiss` (with Chat Fixer) | An ordinary message. |
+| 4 | `EnableKiss = false`, `;kiss` | No hearts, the game handles the line. Set it back to `true`. |
+| 5 | A and B with the mod, ~1 m apart, A types `;kiss` | Both see hearts above A and above B. |
+| 6 | The same, ~3 m apart | Hearts only above A, for both players. |
+| 7 | B without the mod, ~1 m | A sees hearts above both. B sees nothing and has no errors in the log. |
+| 8 | Dedicated server without the mod | Test 5 works. |
+| 9 | With and without Chat Fixer 1.3.0 | `;kiss` works the same, the hearts appear once. |
+
+With `DebugLog = true` the log contains `Kiss sent: N player(s) within 1.5 m` (sender) and
+`Kiss from peer ...: hearts above N/M player(s)` (every client with the mod).
 
 ## Two-player test (checklist)
 

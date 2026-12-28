@@ -64,6 +64,7 @@ namespace CouplesEmotes
             if (_rpcRegistered || ZRoutedRpc.instance == null) return;
             ZRoutedRpc.instance.Register<ZPackage>(RpcStart, OnRpcStart);
             ZRoutedRpc.instance.Register<ZPackage>(RpcEnd, OnRpcEnd);
+            KissCommand.RegisterRpc();
             _rpcRegistered = true;
             Plugin.Debug("RPCs registered");
         }

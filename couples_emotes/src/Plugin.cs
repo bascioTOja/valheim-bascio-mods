@@ -12,7 +12,7 @@ namespace CouplesEmotes
     {
         public const string Guid = "bascio.valheim.couplesemotes";
         public const string Name = "Couples Emotes";
-        public const string Version = "1.1.0";
+        public const string Version = "1.2.0";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;
@@ -30,6 +30,10 @@ namespace CouplesEmotes
         internal static ConfigEntry<KeyCode> FreeCamFastKey;
         internal static ConfigEntry<float> FreeCamFastMultiplier;
         internal static ConfigEntry<float> FreeCamMaxDistance;
+        internal static ConfigEntry<bool> EnableKiss;
+        internal static ConfigEntry<bool> ShowKissHearts;
+        internal static ConfigEntry<float> KissRadius;
+        internal static ConfigEntry<float> KissHeartsSeconds;
         internal static ConfigEntry<bool> DebugLog;
 
         private Harmony _harmony;
@@ -65,6 +69,16 @@ namespace CouplesEmotes
                 new ConfigDescription("Size of the text on the wheel.", new AcceptableValueRange<float>(12f, 40f)));
             ShowLabelAboveHead = Config.Bind(ConfigMigration.Appearance, "ShowLabelAboveHead", true,
                 "Briefly show the emote's name above the head of the player who started it.");
+            EnableKiss = Config.Bind(ConfigMigration.Kiss, "EnableKiss", true,
+                "Turns on ;kiss (also /kiss and 'kiss' in the console): hearts above you and nearby players.");
+            ShowKissHearts = Config.Bind(ConfigMigration.Kiss, "ShowKissHearts", true,
+                "Show the hearts when you or another player with this mod uses ;kiss.");
+            KissRadius = Config.Bind(ConfigMigration.Kiss, "KissRadius", 1.5f,
+                new ConfigDescription("Players within this distance (m) of the one who uses ;kiss get hearts too.",
+                    new AcceptableValueRange<float>(0f, 20f)));
+            KissHeartsSeconds = Config.Bind(ConfigMigration.Kiss, "KissHeartsSeconds", 2.5f,
+                new ConfigDescription("How long new hearts keep appearing after ;kiss, in seconds.",
+                    new AcceptableValueRange<float>(0.5f, 15f)));
             DebugLog = Config.Bind(ConfigMigration.Debug, "DebugLog", false, "Extra logging in BepInEx/LogOutput.log.");
 
             EmoteRegistry.RegisterBuiltIns();
