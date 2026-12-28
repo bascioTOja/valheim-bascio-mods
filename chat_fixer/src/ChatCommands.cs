@@ -3,13 +3,12 @@ using System;
 namespace ValheimChatFixer
 {
     /// <summary>
-    /// The mod's own chat commands (;shrug, ;kiss). Parsing is pure (no Unity) so it is tested offline;
+    /// The mod's own chat command (;shrug). Parsing is pure (no Unity) so it is tested offline;
     /// execution goes through <see cref="Sink"/>, which the plugin points at the in-game implementation.
     /// </summary>
     public static class ChatCommands
     {
         public const string Shrug = "shrug";
-        public const string Kiss = "kiss";
 
         /// <summary>¯\_(ツ)_/¯</summary>
         public const string ShrugText = "¯\\_(ツ)_/¯";
@@ -20,7 +19,6 @@ namespace ValheimChatFixer
         public static bool IsEnabled(string command)
         {
             if (string.Equals(command, Shrug, StringComparison.Ordinal)) return Settings.EnableShrug;
-            if (string.Equals(command, Kiss, StringComparison.Ordinal)) return Settings.EnableKiss;
             return false;
         }
 

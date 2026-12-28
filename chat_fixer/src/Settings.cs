@@ -24,18 +24,6 @@ namespace ValheimChatFixer
         /// <summary>;shrug / /shrug / console "shrug".</summary>
         public static bool EnableShrug = true;
 
-        /// <summary>;kiss / /kiss / console "kiss" (sending).</summary>
-        public static bool EnableKiss = true;
-
-        /// <summary>Show hearts when a kiss message arrives (from yourself or others).</summary>
-        public static bool ShowKissHearts = true;
-
-        /// <summary>Radius in metres around the kissing player (the player is always included).</summary>
-        public static float KissRadius = 1.5f;
-
-        /// <summary>How long new hearts keep appearing above each player.</summary>
-        public static float KissHeartsSeconds = 2.5f;
-
         /// <summary>Verbose logging to the BepInEx log.</summary>
         public static bool DebugLogging = false;
     }

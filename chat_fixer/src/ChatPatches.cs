@@ -142,7 +142,7 @@ namespace ValheimChatFixer
             {
                 string raw = ReadInputText(__instance);
 
-                // The mod's own commands (;shrug, ;kiss, /shrug, /kiss): handled here, before vanilla and
+                // The mod's own command (;shrug, /shrug): handled here, before vanilla and
                 // Server Devcommands see the line, so the rest of the line is taken literally (no ';' split).
                 string command, rest;
                 if (ChatCommands.TryMatch(raw, Settings.CommandStartChars, out command, out rest) && ChatCommands.Execute(command, rest))

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+
+- Moved the `;kiss` command to the Couples Emotes mod (1.2.0 or newer), together with its settings. Update both mods at the same time.
+
 ## 1.2.1 - 2026-12-27
 
 - Improved compatibility with Chatter 2.14+. These versions have no `<` `>` filter of their own and take the text from the game,

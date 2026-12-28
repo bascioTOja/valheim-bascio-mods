@@ -176,7 +176,7 @@ static class OfflineTests
         System.Console.WriteLine("[5] Chat input -> real InputTextPrefix (real TMP_InputField.text) -> vanilla InputText logic -> real SDC Split -> finalizer");
         RunInputTextEndToEnd(Split);
 
-        System.Console.WriteLine("[6] ;shrug / ;kiss commands");
+        System.Console.WriteLine("[6] ;shrug command");
         RunCommandTests(Split);
 
         System.Console.WriteLine("[7] Server Devcommands 'cond?a:b' syntax and '<input>' prompts vs ordinary chat messages");
@@ -314,13 +314,11 @@ static class OfflineTests
             new { Text = ";SHRUG  no cóż  ",  Cmd = "shrug", Rest = "no cóż" },
             new { Text = ";shrug a;b <x>",    Cmd = "shrug", Rest = "a;b <x>" },
             new { Text = "/shrug hm",         Cmd = "shrug", Rest = "hm" },
-            new { Text = ";kiss",             Cmd = "kiss",  Rest = "" },
-            new { Text = ";kiss dla ciebie",  Cmd = "kiss",  Rest = "dla ciebie" },
-            new { Text = "/kiss",             Cmd = "kiss",  Rest = "" },
+            new { Text = ";kiss",             Cmd = (string)null, Rest = "" }, // since 1.3.0 in Couples Emotes
             new { Text = ";shrugx",           Cmd = (string)null, Rest = "" },
             new { Text = " ;shrug",           Cmd = (string)null, Rest = "" },
             new { Text = "hej ;shrug",        Cmd = (string)null, Rest = "" },
-            new { Text = "smutno mi ;kiss",   Cmd = (string)null, Rest = "" },
+            new { Text = "smutno mi ;shrug",  Cmd = (string)null, Rest = "" },
             new { Text = ";",                 Cmd = (string)null, Rest = "" },
             new { Text = ";_; smutno mi",     Cmd = (string)null, Rest = "" },
             new { Text = ";komenda arg",      Cmd = (string)null, Rest = "" },
@@ -336,11 +334,7 @@ static class OfflineTests
         ValheimChatFixer.Settings.EnableShrug = false;
         string c2, r2;
         Check(!ChatCommands.TryMatch(";shrug", cc, out c2, out r2), "EnableShrug=false: ;shrug is not taken by the mod");
-        Check(ChatCommands.TryMatch(";kiss", cc, out c2, out r2), "EnableShrug=false does not disable ;kiss");
         ValheimChatFixer.Settings.EnableShrug = true;
-        ValheimChatFixer.Settings.EnableKiss = false;
-        Check(!ChatCommands.TryMatch(";kiss", cc, out c2, out r2), "EnableKiss=false: ;kiss is not taken by the mod");
-        ValheimChatFixer.Settings.EnableKiss = true;
 
         Check(ChatCommands.ShrugText == "¯\\_(ツ)_/¯", "shrug text is ¯\\_(ツ)_/¯");
         Check(ChatCommands.BuildShrugMessage("") == "¯\\_(ツ)_/¯", "shrug without text");
@@ -348,28 +342,6 @@ static class OfflineTests
         Check(ChatCommands.BuildShrugMessage("no cóż") == "no cóż ¯\\_(ツ)_/¯", "shrug with text: text first, then the shrug");
         Check(ChatCommands.BuildShrugMessage("a;b <x>") == "a;b <x> ¯\\_(ツ)_/¯", "shrug text kept literally");
         Check(ChatText.EscapeRichText(ChatCommands.ShrugText) == ChatCommands.ShrugText, "shrug has no '<' -> receivers' escaping does not touch it");
-
-        // Kiss network package
-        try
-        {
-            var ids = new List<ZDOID> { new ZDOID(111L, 1u), new ZDOID(222L, 7u), new ZDOID(333L, 99u) };
-            var wire = new ZPackage(KissHearts.BuildPackage(ids).GetArray()); // as received from the network
-            var back = KissHearts.ReadPackage(wire);
-            Check(back != null && back.SequenceEqual(ids), "kiss package round trip (3 players)");
-            var many = Enumerable.Range(1, 50).Select(i => new ZDOID(i, (uint)i)).ToList();
-            var capped = KissHearts.ReadPackage(new ZPackage(KissHearts.BuildPackage(many).GetArray()));
-            Check(capped != null && capped.Count == KissHearts.MaxTargets, "kiss package capped at " + KissHearts.MaxTargets + " players");
-            var wrongVer = new ZPackage(); wrongVer.Write(99); wrongVer.Write(0);
-            Check(KissHearts.ReadPackage(new ZPackage(wrongVer.GetArray())) == null, "unknown protocol version ignored");
-            var trunc = new ZPackage(); trunc.Write(KissHearts.ProtocolVersion); trunc.Write(5); trunc.Write(new ZDOID(1L, 1u));
-            Check(KissHearts.ReadPackage(new ZPackage(trunc.GetArray())) == null, "truncated package ignored (no exception)");
-            var neg = new ZPackage(); neg.Write(KissHearts.ProtocolVersion); neg.Write(-1);
-            Check(KissHearts.ReadPackage(new ZPackage(neg.GetArray())) == null, "negative count ignored");
-        }
-        catch (Exception e)
-        {
-            _skip++; System.Console.WriteLine("  SKIP ZPackage cannot run outside Unity: " + e.GetType().Name + ": " + e.Message);
-        }
 
         // Real InputTextPrefix with a capturing command sink
         Chat chat;
@@ -396,9 +368,9 @@ static class OfflineTests
             new { Text = ";shrug",          Handled = true,  Capture = "shrug|",           Parts = new string[0] },
             new { Text = ";shrug no cóż",   Handled = true,  Capture = "shrug|no cóż",     Parts = new string[0] },
             new { Text = ";shrug a;b",      Handled = true,  Capture = "shrug|a;b",        Parts = new string[0] },
-            new { Text = "/kiss",           Handled = true,  Capture = "kiss|",            Parts = new string[0] },
-            new { Text = ";kiss",           Handled = true,  Capture = "kiss|",            Parts = new string[0] },
-            new { Text = "hej ;kiss",       Handled = false, Capture = (string)null,       Parts = new[] { "say hej ;kiss" } },
+            new { Text = "/shrug",          Handled = true,  Capture = "shrug|",           Parts = new string[0] },
+            new { Text = "/kiss",           Handled = false, Capture = (string)null,       Parts = new[] { "kiss" } },
+            new { Text = "hej ;shrug",      Handled = false, Capture = (string)null,       Parts = new[] { "say hej ;shrug" } },
             new { Text = "smutno mi ;_;",   Handled = false, Capture = (string)null,       Parts = new[] { "say smutno mi ;_;" } },
             new { Text = ";komenda arg",    Handled = false, Capture = (string)null,       Parts = new[] { "say", "komenda arg" } },
             new { Text = "/help",           Handled = false, Capture = (string)null,       Parts = new[] { "help" } },

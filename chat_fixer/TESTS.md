@@ -65,42 +65,18 @@ The `[Info   :Chat Fixer] [debug] ...` lines show the mod's decisions (ordinary 
 | E5 | F5 console: `shrug test` | `test ¯\_(ツ)_/¯` in chat. |
 | E6 | `hey ;shrug` | Ordinary message `hey ;shrug` (this is not a command). |
 | E7 | `Commands.EnableShrug = false`, then `;shrug` | Behaves as before 1.1 (Server Devcommands: unknown command `shrug`). Set it back to `true`. |
+| E8 | `;shrug` with a second player (with and without the mod) | They see `¯\_(ツ)_/¯` in chat. |
 
-## F. The `;kiss` command (1.1.0)
-
-| # | Test | Expected |
-|---|---|---|
-| F1 | Alone in the world: `;kiss` | For about 2.5 s hearts fly above your head. Nothing appears in chat. |
-| F2 | `/kiss`, F5 console `kiss` | Same as F1. |
-| F3 | `;kiss` several times quickly | At most one trigger per second, no errors in the log. |
-| F4 | `Commands.KissRadius = 5`, `KissHeartsSeconds = 6` (F1) | Longer emission; the range is checked in G. Set back to 1.5 / 2.5. |
-| F5 | `Commands.EnableKiss = false`, `;kiss` | No hearts, behaves as before 1.1. Set it back to `true`. |
-
-## G. `;kiss` in multiplayer (2 players, ideally 3)
-
-| # | Setup | Expected |
-|---|---|---|
-| G1 | Both with the mod, standing ~1 m apart, A types `;kiss` | A and B see hearts above A and above B. |
-| G2 | Both with the mod, B stands ~3 m from A, A types `;kiss` | Hearts only above A (for both players). |
-| G3 | A third player C with the mod stands far away (20 m) and watches | C sees hearts above A and B (if C has them loaded). |
-| G4 | B **without the mod**, ~1 m, A types `;kiss` | A sees hearts above themselves and above B. B sees nothing, there are no errors in B's log, B's game works normally. |
-| G5 | B **without the mod** types `;kiss` | B gets the same behaviour as without the mod (for them it is an ordinary message/SDC command). A sees no hearts. |
-| G6 | `;shrug` from A | B (with and without the mod) sees `¯\_(ツ)_/¯` in chat. |
-| G7 | Dedicated server without the mod | G1 works (the server only forwards the RPC). |
-
-For reports: with `DebugLogging = true` the log should contain the lines `Kiss sent: N player(s) within 1.5 m` (sender) and
-`Kiss from peer ...: hearts above N/M player(s)` (every client with the mod).
-
-## H. Messages with `?` and `:` (1.2.0)
+## F. Messages with `?` and `:` (1.2.0)
 
 | # | Type | Expected |
 |---|---|---|
-| H1 | `test:what?` | Sent and fully visible. No new `IndexOutOfRangeException` in the log. |
-| H2 | `http://example.com/?q=1` | Fully visible. |
-| H3 | `a?b:c` | Shown as `a?b:c` (without the mod SDC turned it into `c`). |
-| H4 | `:?`, `?:`, `what?:)`, `true?yes:no` | Shown literally. |
-| H5 | `buy <input> wood` | Sent literally, without the SDC input window. |
-| H6 | `a:b`, `a?`, `question? ans: yes` | Shown literally (as before). |
-| H7 | `;shrug test:what?` | `test:what? ¯\_(ツ)_/¯`. |
-| H8 | Command regression: F5 console or `/` with SDC syntax you use (e.g. an alias/bind with `?:`) | Works as before 1.2.0. |
-| H9 | `General.LiteralPlainMessages = false`, then H1 | Old behaviour (the message is lost, error in the log). Set it back to `true`. |
+| F1 | `test:what?` | Sent and fully visible. No new `IndexOutOfRangeException` in the log. |
+| F2 | `http://example.com/?q=1` | Fully visible. |
+| F3 | `a?b:c` | Shown as `a?b:c` (without the mod SDC turned it into `c`). |
+| F4 | `:?`, `?:`, `what?:)`, `true?yes:no` | Shown literally. |
+| F5 | `buy <input> wood` | Sent literally, without the SDC input window. |
+| F6 | `a:b`, `a?`, `question? ans: yes` | Shown literally (as before). |
+| F7 | `;shrug test:what?` | `test:what? ¯\_(ツ)_/¯`. |
+| F8 | Command regression: F5 console or `/` with SDC syntax you use (e.g. an alias/bind with `?:`) | Works as before 1.2.0. |
+| F9 | `General.LiteralPlainMessages = false`, then F1 | Old behaviour (the message is lost, error in the log). Set it back to `true`. |

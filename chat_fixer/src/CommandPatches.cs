@@ -5,11 +5,10 @@ using HarmonyLib;
 namespace ValheimChatFixer
 {
     /// <summary>
-    /// Wiring of ;shrug and ;kiss into the game:
+    /// Wiring of ;shrug into the game:
     /// - chat input starting with a command character is intercepted in Chat.InputText (see ChatPatches.InputTextPrefix),
     ///   before Server Devcommands could split it at ';';
-    /// - the same names are registered as Terminal.ConsoleCommand so the F5 console, key binds and aliases can use them;
-    /// - the kiss RPC is registered on every Game.Start (a new ZRoutedRpc exists per session).
+    /// - the same name is registered as Terminal.ConsoleCommand so the F5 console, key binds and aliases can use it.
     /// </summary>
     public static class CommandPatches
     {
@@ -23,21 +22,9 @@ namespace ValheimChatFixer
             if (initTerminal != null)
                 harmony.Patch(initTerminal, postfix: new HarmonyMethod(typeof(CommandPatches), "InitTerminalPostfix"));
             RegisterConsoleCommands(); // in case the terminal was already initialised before this plugin loaded
-
-            var gameStart = AccessTools.DeclaredMethod(typeof(Game), "Start");
-            if (gameStart != null)
-                harmony.Patch(gameStart, postfix: new HarmonyMethod(typeof(CommandPatches), "GameStartPostfix"));
-            else
-                ChatPatches.Warn("Game.Start not found - kiss hearts RPC will be registered on first use only.");
         }
 
         private static void InitTerminalPostfix() { RegisterConsoleCommands(); }
-
-        private static void GameStartPostfix()
-        {
-            try { KissHearts.RegisterRpc(); }
-            catch (Exception e) { ChatPatches.Warn("Registering the kiss RPC failed: " + e.Message); }
-        }
 
         private static void RegisterConsoleCommands()
         {
@@ -48,7 +35,6 @@ namespace ValheimChatFixer
                 return; // terminal not initialised yet; the InitTerminal postfix will call again
             ConsoleCommandsRegistered = true;
             Register(commands, ChatCommands.Shrug, "[Chat Fixer] shrug [text] - says \"[text] " + ChatCommands.ShrugText + "\" in chat");
-            Register(commands, ChatCommands.Kiss, "[Chat Fixer] kiss - hearts above you and players within the configured radius");
         }
 
         private static void Register(Dictionary<string, Terminal.ConsoleCommand> commands, string name, string description)
@@ -77,11 +63,6 @@ namespace ValheimChatFixer
                 {
                     if (Chat.instance == null || Player.m_localPlayer == null) { Say("shrug: join a world first"); return; }
                     Chat.instance.SendText(Talker.Type.Normal, ChatCommands.BuildShrugMessage(rest));
-                }
-                else if (command == ChatCommands.Kiss)
-                {
-                    string status = KissHearts.Trigger();
-                    if (status != null) Say(status);
                 }
             }
             catch (Exception e)

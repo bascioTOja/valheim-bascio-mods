@@ -15,7 +15,7 @@ namespace ValheimChatFixer
     {
         public const string PluginGuid = "valheim.chatfixer";
         public const string PluginName = "Chat Fixer";
-        public const string PluginVersion = "1.2.1";
+        public const string PluginVersion = "1.3.0";
 
         private Harmony _harmony;
         private ConfigEntry<bool> _commandsOnlyAtStart;
@@ -24,10 +24,6 @@ namespace ValheimChatFixer
         private ConfigEntry<bool> _debugLogging;
         private ConfigEntry<bool> _literalPlainMessages;
         private ConfigEntry<bool> _enableShrug;
-        private ConfigEntry<bool> _enableKiss;
-        private ConfigEntry<bool> _showKissHearts;
-        private ConfigEntry<float> _kissRadius;
-        private ConfigEntry<float> _kissHeartsSeconds;
 
         private void Awake()
         {
@@ -45,15 +41,6 @@ namespace ValheimChatFixer
                 "Write detailed debug messages (including chat texts) to the BepInEx log.");
             _enableShrug = Config.Bind("Commands", "EnableShrug", true,
                 "Enable ;shrug (also /shrug and console 'shrug'): says '[text] " + ChatCommands.ShrugText + "' in chat.");
-            _enableKiss = Config.Bind("Commands", "EnableKiss", true,
-                "Enable ;kiss (also /kiss and console 'kiss'): hearts above you and nearby players.");
-            _showKissHearts = Config.Bind("Commands", "ShowKissHearts", true,
-                "Show hearts when anyone (you or another player with this mod) uses ;kiss.");
-            _kissRadius = Config.Bind("Commands", "KissRadius", 1.5f,
-                new ConfigDescription("Radius in metres around the kissing player; the kissing player always gets hearts.",
-                    new AcceptableValueRange<float>(0f, 20f)));
-            _kissHeartsSeconds = Config.Bind("Commands", "KissHeartsSeconds", 2.5f,
-                new ConfigDescription("How long new hearts keep appearing (seconds).", new AcceptableValueRange<float>(0.5f, 15f)));
 
             SyncSettings();
             Config.SettingChanged += OnSettingChanged; // any entry of this plugin's config changed (file reload, F1 manager)
@@ -85,10 +72,6 @@ namespace ValheimChatFixer
             Settings.DebugLogging = _debugLogging.Value;
             Settings.LiteralPlainMessages = _literalPlainMessages.Value;
             Settings.EnableShrug = _enableShrug.Value;
-            Settings.EnableKiss = _enableKiss.Value;
-            Settings.ShowKissHearts = _showKissHearts.Value;
-            Settings.KissRadius = _kissRadius.Value;
-            Settings.KissHeartsSeconds = _kissHeartsSeconds.Value;
         }
 
         private static Assembly FindPluginAssembly(string guid)

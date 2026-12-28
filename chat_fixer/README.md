@@ -5,7 +5,7 @@ A client-side mod that:
 1. treats a chat message as a command **only when the command character (`/` or `;`) is its first character**,
 2. shows `<` and `>` in chat literally instead of turning them into spaces,
 3. sends ordinary messages literally, including those with `?` and `:` (e.g. `test:what?`, links) – since 1.2.0,
-4. adds the commands `;shrug` (sends `¯\_(ツ)_/¯`) and `;kiss` (hearts above you and nearby players) – since 1.1.0.
+4. adds the command `;shrug` (sends `¯\_(ツ)_/¯`) – since 1.1.0.
 
 This lets you write `feeling sad ;_;`, `hey >w<`, `hey >.<`, `a ; b`.
 
@@ -85,32 +85,25 @@ Not affected: `a:b`, `a?`, `question? ans: yes` (the characters are in different
 `TerminalUtils.TryResolveInputPlaceholders` (SDC would open an input window for `<input>` in the text). Commands (`/...`, `;...`, the F5 console,
 binds, aliases) still have the full SDC syntax. Option: `General.LiteralPlainMessages` (default `true`).
 
-## The `;shrug` and `;kiss` commands (1.1.0)
+## The `;shrug` command (1.1.0)
+
+The `;kiss` command from 1.1–1.2 is now in the Couples Emotes mod (since 1.2.0).
 
 | Type | Effect |
 |---|---|
 | `;shrug` | Sends `¯\_(ツ)_/¯` to chat (an ordinary "say" message, seen by everyone, also without the mod). |
 | `;shrug oh well` | Sends `oh well ¯\_(ツ)_/¯` – the added text goes **before** the emote (as in Discord). The text is taken literally, including `;`, `<`, `>`. |
-| `;kiss` | For 2.5 s hearts fly above you and every player within 1.5 m of you. All players **with the mod** see it. Text after `;kiss` is ignored. |
-| `/shrug`, `/kiss` | Work the same way (same interception, same "command character only at the start" rule). |
-| F5 console: `shrug`, `kiss` | Work (registered as `Terminal.ConsoleCommand`, so also in Server Devcommands binds/aliases). |
-| `hey ;shrug`, ` ;kiss`, `;shrugx` | These are NOT mod commands – ordinary message / previous behaviour. |
+| `/shrug` | Works the same way (same interception, same "command character only at the start" rule). |
+| F5 console: `shrug` | Works (registered as `Terminal.ConsoleCommand`, so also in Server Devcommands binds/aliases). |
+| `hey ;shrug`, ` ;shrug`, `;shrugx` | These are NOT mod commands – ordinary message / previous behaviour. |
 
-**How it is hooked up.** A chat message that starts with `;` or `/` followed by the name `shrug`/`kiss` is handled by the mod already
+**How it is hooked up.** A chat message that starts with `;` or `/` followed by the name `shrug` is handled by the mod already
 in the `Chat.InputText` prefix (the same one that has recognised a "command at the start" since 1.0), and the original `InputText` is then skipped.
 The line therefore never reaches `Terminal.TryRunCommand`, so Server Devcommands does not split it at `;` and does not print an empty `say` error;
 it also works without Server Devcommands (vanilla does not know `;` at all). Every other message takes exactly the same path as in 1.0.
-The names are also registered as `Terminal.ConsoleCommand` (if another mod already has a command with that name, the mod does not overwrite it
-and logs a warning; `;shrug`/`;kiss` in chat still work then).
+The name is also registered as `Terminal.ConsoleCommand` (if another mod already has a command with that name, the mod does not overwrite it
+and logs a warning; `;shrug` in chat still works then).
 
-**Heart synchronisation.** The sender picks the players (`Player.GetPlayersInRange` from their position, 3D distance, always including themselves)
-and sends one routed RPC `ValheimChatFixer_KissHearts` to everyone (`ZRoutedRpc.Everybody`) with the list of their `ZDOID`s.
-Vanilla handles it immediately on the sender's side, and the server forwards it to the other players. Every client with the mod draws hearts
-above those of the players it has loaded. Spam protection: 1 s cooldown on the sender's side, 0.5 s per sender on the receiver's side, max. 32 players.
-The heart effect is code from the CouplesEmotes mod (`HeartsEffect.cs`), ported with an added emission time.
-
-**Players without the mod.** Vanilla `ZRoutedRpc.HandleRoutedRPC` simply ignores an unknown RPC (no error, no log), and a server without the mod also
-forwards it unchanged. A player without the mod does not see the hearts, nothing breaks for them and nothing appears in their chat. The server does not need the mod.
 `;shrug` is an ordinary chat message, so everyone sees it (provided the font has the `ツ` character – Valheim has Japanese fonts, but this needs checking in game).
 
 ## Installation
@@ -133,10 +126,6 @@ Installation on a dedicated server is not needed (the mod only loads in `valheim
 | `General.LiteralPlainMessages` | `true` | Ordinary messages are sent literally: without the SDC `condition?a:b` syntax and without the `<input>` window. Fixes `test:what?`. |
 | `General.KeepAngleBrackets` | `true` | `<` and `>` visible in chat. `false` = old behaviour (spaces). |
 | `Commands.EnableShrug` | `true` | `;shrug` / `/shrug` / console `shrug`. `false` = `;shrug` behaves as before 1.1. |
-| `Commands.EnableKiss` | `true` | Sending `;kiss`. |
-| `Commands.ShowKissHearts` | `true` | Showing hearts (yours and those of other players with the mod). |
-| `Commands.KissRadius` | `1.5` | Radius in metres from the player who used `;kiss` (0–20). |
-| `Commands.KissHeartsSeconds` | `2.5` | How long new hearts keep appearing (0.5–15 s). |
 | `Debug.DebugLogging` | `false` | Detailed log of the mod's decisions (including message text) in `LogOutput.log`. |
 
 Changes take effect immediately (also through ConfigurationManager, F1).
@@ -160,9 +149,7 @@ It compiles against the DLLs of your game install (`valheim_Data\Managed`, `BepI
 - `src\Plugin.cs` – BepInEx plugin, configuration.
 - `src\ChatPatches.cs` – Harmony patches.
 - `src\ChatText.cs` – text logic (no Unity), testable offline.
-- `src\ChatCommands.cs` – recognising `;shrug`/`;kiss`, the shrug text (no Unity).
-- `src\CommandPatches.cs` – console command registration, RPC, running the commands.
-- `src\KissHearts.cs` – picking players within the radius, RPC, packet format.
-- `src\HeartsEffect.cs` – hearts (based on CouplesEmotes).
+- `src\ChatCommands.cs` – recognising `;shrug`, the shrug text (no Unity).
+- `src\CommandPatches.cs` – console command registration, running the command.
 - `tests\OfflineTests.cs` – offline tests on the real `assembly_valheim.dll`, `ServerDevcommands.dll`, `Chatter.dll`.
 - `TESTS.md` – list of manual in-game tests.
