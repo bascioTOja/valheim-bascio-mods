@@ -1,0 +1,98 @@
+{
+  "stand": {
+    "bodyPos": [0, 1.083, 0],
+    "bodyRot": [0, 0, 0],
+    "muscles": {
+      "Left Arm Down-Up": -0.55,
+      "Left Arm Front-Back": 0.1,
+      "Left Forearm Stretch": 0.9,
+      "Right Arm Down-Up": -0.55,
+      "Right Arm Front-Back": 0.1,
+      "Right Forearm Stretch": 0.9,
+      "Left Upper Leg Front-Back": 0.6,
+      "Left Lower Leg Stretch": 1.0,
+      "Right Upper Leg Front-Back": 0.6,
+      "Right Lower Leg Stretch": 1.0
+    }
+  },
+  "lie": {
+    "bodyPos": [0, 0.18, 0.1],
+    "bodyRot": [-90, 0, 0],
+    "muscles": {
+      "Left Arm Down-Up": -0.55,
+      "Left Arm Front-Back": 0.1,
+      "Left Forearm Stretch": 0.9,
+      "Right Arm Down-Up": -0.55,
+      "Right Arm Front-Back": 0.1,
+      "Right Forearm Stretch": 0.9,
+      "Left Upper Leg Front-Back": 0.6,
+      "Left Lower Leg Stretch": 1.0,
+      "Right Upper Leg Front-Back": 0.6,
+      "Right Lower Leg Stretch": 1.0
+    }
+  },
+  "sit": {
+    "bodyPos": [0, 0.464, 0],
+    "bodyRot": [0, 0, 0],
+    "muscles": {
+      "Left Arm Down-Up": -0.55,
+      "Left Arm Front-Back": 0.1,
+      "Left Forearm Stretch": 0.9,
+      "Right Arm Down-Up": -0.55,
+      "Right Arm Front-Back": 0.1,
+      "Right Forearm Stretch": 0.9,
+      "Left Upper Leg Front-Back": -0.9,
+      "Left Lower Leg Stretch": 0.9,
+      "Right Upper Leg Front-Back": -0.9,
+      "Right Lower Leg Stretch": 0.9
+    }
+  },
+  "lie_right": {
+    "bodyPos": [0, 0.44, 0],
+    "bodyRot": [0, 0, -90],
+    "muscles": {
+      "Left Arm Down-Up": -0.55,
+      "Left Arm Front-Back": 0.1,
+      "Left Forearm Stretch": 0.9,
+      "Right Arm Down-Up": -0.55,
+      "Right Arm Front-Back": 0.1,
+      "Right Forearm Stretch": 0.9,
+      "Left Upper Leg Front-Back": 0.6,
+      "Left Lower Leg Stretch": 1.0,
+      "Right Upper Leg Front-Back": 0.6,
+      "Right Lower Leg Stretch": 1.0
+    }
+  },
+  "lie_left": {
+    "bodyPos": [0, 0.44, 0],
+    "bodyRot": [0, 0, 90],
+    "muscles": {
+      "Left Arm Down-Up": -0.55,
+      "Left Arm Front-Back": 0.1,
+      "Left Forearm Stretch": 0.9,
+      "Right Arm Down-Up": -0.55,
+      "Right Arm Front-Back": 0.1,
+      "Right Forearm Stretch": 0.9,
+      "Left Upper Leg Front-Back": 0.6,
+      "Left Lower Leg Stretch": 1.0,
+      "Right Upper Leg Front-Back": 0.6,
+      "Right Lower Leg Stretch": 1.0
+    }
+  },
+  "seat": {
+    "bodyPos": [0, 0.8, 0],
+    "bodyRot": [0, 0, 0],
+    "muscles": {
+      "Left Arm Down-Up": -0.55,
+      "Left Arm Front-Back": 0.1,
+      "Left Forearm Stretch": 0.9,
+      "Right Arm Down-Up": -0.55,
+      "Right Arm Front-Back": 0.1,
+      "Right Forearm Stretch": 0.9,
+      "Left Upper Leg Front-Back": -0.9,
+      "Left Lower Leg Stretch": 0.9,
+      "Right Upper Leg Front-Back": -0.9,
+      "Right Lower Leg Stretch": 0.9
+    }
+  }
+}

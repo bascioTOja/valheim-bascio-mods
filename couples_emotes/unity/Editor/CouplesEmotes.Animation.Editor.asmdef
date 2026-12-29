@@ -1,0 +1,7 @@
+{
+  "name": "CouplesEmotes.Animation.Editor",
+  "rootNamespace": "CouplesEmotes.Animation",
+  "references": [],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

@@ -79,13 +79,55 @@ of a setting's identity.
 
 ## Custom animations (Unity → AssetBundle)
 
-1. Open the project `_local\unity\Valheim Couples Emotes` (Unity 6000.0.x - the game uses 6000.0.75). It is not in the repo:
-   in a fresh clone create an empty project there and copy `unity\BuildCouplesEmotesBundle.cs` to `Assets\CouplesEmotes\Editor\`.
-2. Put the clips in `Assets\CouplesEmotes\Animations\` named `CE_<id>_A` / `CE_<id>_B`
-   (e.g. `CE_lie_back_A`; new: `CE_lap_A/B`, `CE_face_A/B`). A clip must animate the bones of the Valheim character - the console command
-   `ce_bones` prints the bone paths (to `BepInEx\LogOutput.log`). The game model must not be published or committed.
-3. Menu **Couples Emotes → Build Animation Bundle** - creates `couplesemotes` and copies it to `couples_emotes\assets\`.
-4. `.\build.ps1 -Deploy` copies the bundle next to the DLL. A clip that exists replaces the placeholder of its role.
+Animations are written as text (`unity\Poses\<id>.json`). Unity turns them into humanoid clips and draws the pair, so a pose can be
+judged without starting the game. **All 7 emotes have only placeholder files so far** (a neutral pose standing, sitting or lying).
+
+`unity\` is a local Unity package (`com.bascio.couplesemotes.animation`, editor only). The Unity project that uses it is
+`_local\unity\Valheim Couples Emotes` and is not in the repo. In a fresh clone create an empty URP project there with Unity 6000.0.x (not newer
+than the game, which uses 6000.0.85) and add to `Packages\manifest.json`:
+`"com.bascio.couplesemotes.animation": "file:../../../../couples_emotes/unity"`.
+
+Menu **Couples Emotes**:
+
+| Item | What it does |
+|---|---|
+| Load Characters | puts A (blue) and B (orange) into the open scene to look at; they are not saved with it |
+| Build Clips | `Poses\*.json` → `CE_<id>_<role>` (loop), `..._in`, `..._out` in `Assets\CouplesEmotes\Animations`; mistakes in a file go to the console |
+| Render Preview | `_local\anim_preview\<id>\sheet.png`: rows = start and middle of `in`, start and middle of `loop`, middle and end of `out`; columns = from the side, from behind A, from above, the heads |
+| Build Animation Bundle | builds `couplesemotes` from the clips that are not placeholders and copies it to `couples_emotes\assets\` |
+| Set Valheim Folder... | if the game is not in `D:\Steam\steamapps\common\Valheim` |
+
+The character is read from the installed game each time and never saved. The game model must not be published or committed.
+
+A pose file:
+
+```jsonc
+{
+  "id": "kiss",
+  "placeholder": true,             // true = never goes into the bundle; set to false when the animation is ready
+  "roles": {
+    "A": {
+      "offset": [0, 0, -0.25],     // place in couple space; copy of EmoteRegistry.cs, only for the preview
+      "yaw": 0,
+      "pose": "stand",             // starting pose from _bases.json
+      "phases": {
+        "in":   { "length": 0.8, "keys": [ { "t": 0 } ] },
+        "loop": { "length": 3.0, "keys": [ { "t": 0 }, { "t": 1.5, "muscles": { "Head Nod Down-Up": 0.2 } } ] },
+        "out":  { "length": 0.8, "keys": [ { "t": 0 } ] }
+      }
+    },
+    "B": { }                       // the same fields
+  }
+}
+```
+
+- A key lists only what differs from the **starting pose** (not from the previous key): `muscles` (Unity's `HumanTrait.MuscleName`, normally
+  -1..1), `bodyPos` (body centre, metres) and `bodyRot` (degrees), both relative to the player's root.
+- `loop` returns to its first key by itself. The end of `in` should equal the start of `loop`, and the end of `loop` the start of `out`.
+- The offsets in the game come from `EmoteRegistry.cs`. After changing them there, change them here too.
+
+`.\build.ps1 -Deploy` copies the bundle next to the DLL. A clip that exists replaces the placeholder of its role.
+**The mod plays only the loop clip for now**, without a transition; `_in` and `_out` are built but not used yet.
 
 ## Console commands (F5)
 

@@ -1,0 +1,56 @@
+{
+  "id": "face",
+  "placeholder": true,
+  "roles": {
+    "A": {
+      "offset": [0, -0.195, -0.31],
+      "yaw": 0,
+      "pose": "seat",
+      "phases": {
+        "in": {
+          "length": 0.8,
+          "keys": [
+            { "t": 0 }
+          ]
+        },
+        "loop": {
+          "length": 3.0,
+          "keys": [
+            { "t": 0 }
+          ]
+        },
+        "out": {
+          "length": 0.8,
+          "keys": [
+            { "t": 0 }
+          ]
+        }
+      }
+    },
+    "B": {
+      "offset": [0, 0, 0],
+      "yaw": 180,
+      "pose": "lie",
+      "phases": {
+        "in": {
+          "length": 0.8,
+          "keys": [
+            { "t": 0 }
+          ]
+        },
+        "loop": {
+          "length": 3.0,
+          "keys": [
+            { "t": 0 }
+          ]
+        },
+        "out": {
+          "length": 0.8,
+          "keys": [
+            { "t": 0 }
+          ]
+        }
+      }
+    }
+  }
+}
