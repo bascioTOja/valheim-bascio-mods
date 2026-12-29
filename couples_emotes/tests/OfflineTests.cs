@@ -31,7 +31,7 @@ static class OfflineTests
             return new[] { @"valheim_Data\Managed", @"BepInEx\core" }.Select(d => Path.Combine(args[0], d, dll))
                 .Where(File.Exists).Select(Assembly.LoadFrom).FirstOrDefault();
         };
-        try { Translations(); Keys(args[1]); GameLanguages(args[0]); Migration(); ChatInput(); KissPackage(); EffectPackage(); Target(); FlightEnd(); }
+        try { Translations(); Keys(args[1]); Animations(args[1]); GameLanguages(args[0]); Migration(); ChatInput(); KissPackage(); EffectPackage(); Target(); FlightEnd(); }
         catch (Exception e) { Check(false, "unexpected exception", e); }
         System.Console.WriteLine("\nRESULT: {0} passed, {1} failed", _pass, _fail);
         return _fail == 0 ? 0 : 1;
@@ -74,6 +74,17 @@ static class OfflineTests
         var known = LangTable.All["English"].Keys.ToArray();
         Check(used.Length > 0 && !used.Except(known).Any(), "every text used exists", string.Join(", ", used.Except(known).ToArray()));
         Check(!known.Except(used).Any(), "every text is used", string.Join(", ", known.Except(used).ToArray()));
+    }
+
+    static void Animations(string src)
+    {
+        byte[] file = File.ReadAllBytes(Path.Combine(src, @"..\assets\couplesemotes"));
+        using (var stream = typeof(LangTable).Assembly.GetManifestResourceStream("couplesemotes"))
+        using (var memory = new MemoryStream())
+        {
+            if (stream != null) stream.CopyTo(memory);
+            Check(file.Length > 0 && file.SequenceEqual(memory.ToArray()), "the animations are in the DLL", memory.Length);
+        }
     }
 
     static void GameLanguages(string gameDir)

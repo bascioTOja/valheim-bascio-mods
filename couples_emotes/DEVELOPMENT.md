@@ -18,22 +18,22 @@ No .NET SDK and no NuGet package downloads needed.
 `assembly_valheim.dll` / `assembly_utils.dll` from your install (the folder is in .gitignore - do not commit it).
 
 The offline tests (`tests\OfflineTests.cs`) check the translations, that the installed game uses the same language names, that
-settings from 1.0.1 are kept, how the chat commands are recognised and packed for the network, and how the target of a flying effect is
+settings from 1.0.1 are kept, that the animations are in the DLL, how the chat commands are recognised and packed for the network, and how the target of a flying effect is
 chosen. They do not run the game.
 
 ## Emotes and their poses
 
 | On the wheel | Full name | Duration | Roles | Placeholder (temporary animation) |
 |---|---|---|---|---|
-| Na plecach (On the back) | Leżenie obok siebie na plecach (Lying side by side on the back) | until movement | symmetric | vanilla `attach_bed` (bed) |
-| Na boku (On the side) | Leżenie bokiem w przytuleniu (Lying on the side, cuddled) | until movement | symmetric, facing each other | vanilla "Relax" (`relax`), B mirrored |
-| Litera T (Letter T) | Leżenie w kształcie T (Lying in a T shape) | until movement | A flat, B with their head on A's belly | vanilla "Rest" (`rest`) for both |
-| Przytulas (Hug) | Przytulenie (Hug) | 6 s (configurable, 0 = until movement) | symmetric, very close | standing + leaning towards each other |
-| Buziak (Kiss) | Pocałunek (Kiss) | 4 s (configurable) | symmetric, hearts | standing + arms around the partner |
-| Na kolanach (On the lap) | Głowa na kolanach (Head on the lap) | until movement | A sits, B lies with their head on A's thighs | A: `sit`, B: "Rest" (`rest`) |
+| Na plecach (On the back) | Leżenie obok siebie na plecach (Lying side by side on the back) | until movement | side by side, holding hands; A's other hand under their head, B's on their own belly, looking at A | own clip; without the bundle: vanilla `attach_bed` (bed) |
+| Na boku (On the side) | Leżenie bokiem w przytuleniu (Lying on the side, cuddled) | until movement | in each other's arms, facing each other: B's head on A's lower arm, the upper arms around each other's back | own clip; without the bundle: vanilla "Relax" (`relax`), B mirrored |
+| Litera T (Letter T) | Leżenie w kształcie T (Lying in a T shape) | until movement | A on the back, B with their head on A's belly; A's hand on B's hair, A's other hand under their own head | own clip; without the bundle: vanilla "Rest" (`rest`) for both |
+| Przytulas (Hug) | Przytulenie (Hug) | 6 s (configurable, 0 = until movement) | very close, both hands on the partner's back, A's higher than B's | own clip; without the bundle: standing + leaning towards each other |
+| Buziak (Kiss) | Pocałunek (Kiss) | 4 s (configurable) | symmetric, hearts | own clip (lips touching, A's hands on B's waist, B's on A's nape and shoulder); without the bundle: standing + arms around the partner |
+| Na kolanach (On the lap) | Głowa na kolanach (Head on the lap) | until movement | A sits cross-legged, B lies with their head on A's thighs; A's left hand on B's chest, right forearm on the own knee; B's hands joined on the own belly | own clip; without the bundle: A: `sit`, B: "Rest" (`rest`) |
 | Twarzą w twarz (Face to face) | Twarzą w twarz (Face to face) | until movement | A (who picks) sits upright on B's thighs, hands on B's chest; B lies on their back | A: `attach_chair` + procedural hands, B: `attach_bed` |
 
-**The animations are temporary (placeholders)** built from vanilla poses + offsets. Your own Unity clips can be
+**The animations except the hug, the kiss, lying on the back, on the side, in a T and in the lap are temporary (placeholders)** built from vanilla poses + offsets. Your own Unity clips can be
 plugged in without code changes - see below.
 
 During an emote the two participants **do not collide with each other** (the capsules do not push apart), and each client keeps
@@ -80,7 +80,7 @@ of a setting's identity.
 ## Custom animations (Unity → AssetBundle)
 
 Animations are written as text (`unity\Poses\<id>.json`). Unity turns them into humanoid clips and draws the pair, so a pose can be
-judged without starting the game. **All 7 emotes have only placeholder files so far** (a neutral pose standing, sitting or lying).
+judged without starting the game. **Only `hug`, `kiss`, `lie_back`, `lie_side`, `lie_t` and `lap` have finished animations so far**; the last one, `face`, is a placeholder (a neutral pose standing, sitting or lying).
 
 `unity\` is a local Unity package (`com.bascio.couplesemotes.animation`, editor only). The Unity project that uses it is
 `_local\unity\Valheim Couples Emotes` and is not in the repo. In a fresh clone create an empty URP project there with Unity 6000.0.x (not newer
@@ -93,7 +93,7 @@ Menu **Couples Emotes**:
 |---|---|
 | Load Characters | puts A (blue) and B (orange) into the open scene to look at; they are not saved with it |
 | Build Clips | `Poses\*.json` → `CE_<id>_<role>` (loop), `..._in`, `..._out` in `Assets\CouplesEmotes\Animations`; mistakes in a file go to the console |
-| Render Preview | `_local\anim_preview\<id>\sheet.png`: rows = start and middle of `in`, start and middle of `loop`, middle and end of `out`; columns = from the side, from behind A, from above, the heads |
+| Render Preview | `_local\anim_preview\<id>\sheet.png`: rows = start and middle of `in`, start and middle of `loop`, middle and end of `out`; columns = from the side, from behind A, from behind B, from above, the heads |
 | Build Animation Bundle | builds `couplesemotes` from the clips that are not placeholders and copies it to `couples_emotes\assets\` |
 | Set Valheim Folder... | if the game is not in `D:\Steam\steamapps\common\Valheim` |
 
@@ -126,8 +126,14 @@ A pose file:
 - `loop` returns to its first key by itself. The end of `in` should equal the start of `loop`, and the end of `loop` the start of `out`.
 - The offsets in the game come from `EmoteRegistry.cs`. After changing them there, change them here too.
 
-`.\build.ps1 -Deploy` copies the bundle next to the DLL. A clip that exists replaces the placeholder of its role.
-**The mod plays only the loop clip for now**, without a transition; `_in` and `_out` are built but not used yet.
+`build.ps1` embeds the bundle in the DLL, so build the mod again after changing an animation. A `couplesemotes` file next to the DLL is
+ignored. A clip that exists replaces the placeholder of its role.
+**The mod plays only the loop clip**; `_in` and `_out` are built but not used.
+
+The transitions are made in code (`PoseDriver.cs`, `ClipPlayer.SetWeight`). The game's own animation keeps running underneath, and the clip is
+blended over it: in during `AlignTime`, together with the move into place, and out during 0.5 s after the end. The player can move at once,
+and a new emote ends the fade-out immediately. Nothing about it is sent over the network. The game's look-at, which turns the head and chest
+towards the camera, fades out by the same weight, so the heads stay as they were made. `face` has no clip and keeps the look-at.
 
 ## Console commands (F5)
 
@@ -230,7 +236,7 @@ commands enabled, e.g. through Server Devcommands). For full logs set in
    above A's head. Check for **both** (each looks at their own screen):
    - **Przytulas / Buziak (hug / kiss):** the characters do NOT push apart, they stand close; they end by themselves after the time; hearts with the kiss.
    - **Na plecach (on the back):** you lie next to each other, in parallel.
-   - **Na boku (on the side):** you both lie on your side (vanilla "Relax") **facing each other**; the camera does not jerk.
+   - **Na boku (on the side):** you both lie on your side **facing each other, in each other's arms**; the camera does not jerk.
    - **Litera T (letter T):** A flat, B's head on A's belly.
    - **Na kolanach (on the lap, new):** A sits, B lies with their head on A's thighs.
    - **Twarzą w twarz (face to face):** A (who picks) sits upright on B's thighs, hands in front; B lies on their back.
@@ -257,4 +263,7 @@ world `CETest` without other players. Screenshots and `autotest.log` go to `COUP
 With `COUPLES_EMOTES_AUTOTEST_ONLY=effects` it tests only the chat commands (`AutoTestEffects.cs`): a stand-in player that is never saved,
 real chat input, `PASS`/`FAIL` lines and a `RESULT` line. It covers each flying effect with a target, a moving target, no target and a
 wall, a target that teleports or logs out, petals, fireflies by day and night, and `;kiss`. It cannot show what a second computer sees.
+With `COUPLES_EMOTES_AUTOTEST_ONLY=pairs` it only plays the six finished animations as a pair with a stand-in and takes screenshots
+`pair_<id>_*.png`: 1-4 on the way in, 5 from the other side, 6-8 on the way out. The stand-in follows the player's screen, so this does not
+replace the two-player test.
 Without `ONLY` it goes through the wheel and every pose alone (active, hearts, ends on movement, free to move again), also with a `RESULT` line.

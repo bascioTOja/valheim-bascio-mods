@@ -27,6 +27,13 @@ namespace CouplesEmotes
         private long _partnerId;
         private Collider _ignoredA, _ignoredB;
         private AnimationBundle.ClipPlayer _clip;
+        // The clip of the emote that has just ended, fading back to the game's own animation.
+        private const float FadeOutTime = 0.5f;
+        private AnimationBundle.ClipPlayer _fading;
+        private float _fadeFrom, _fadeStart;
+
+        /// <summary>How far the custom animation is blended in; -1 = none is playing.</summary>
+        internal float ClipWeight => (_clip ?? _fading)?.Weight ?? -1f;
 
         private Transform _lUpper, _lFore, _lHand, _rUpper, _rFore, _rHand, _spine, _chest, _head;
         private bool _bonesSearched;
@@ -55,6 +62,21 @@ namespace CouplesEmotes
             }
         }
 
+        /// <summary>The game turns the head and chest towards where the camera looks, also on top of a custom animation. Let that
+        /// fade out while the animation blends in, so that the heads stay as they were made.</summary>
+        [HarmonyPatch(typeof(CharacterAnimEvent), nameof(CharacterAnimEvent.UpdateLookat))]
+        private static class CharacterAnimEvent_UpdateLookat_Patch
+        {
+            private static void Postfix(CharacterAnimEvent __instance)
+            {
+                if (!(__instance.m_character is Player player) || !player.TryGetComponent<PoseDriver>(out var driver)) return;
+                float w = driver.ClipWeight;
+                if (w <= 0f) return;
+                __instance.m_animator.SetLookAtWeight(__instance.m_lookAtWeight * (1f - w), player.IsAttached() ? 0f : __instance.m_bodyLookWeight,
+                    __instance.m_headLookWeight, __instance.m_eyeLookWeight, __instance.m_lookClamp);
+            }
+        }
+
         private void Awake()
         {
             _player = GetComponent<Player>();
@@ -69,11 +91,13 @@ namespace CouplesEmotes
                 _lastPose = pose;
                 OnPoseChanged(pose);
             }
+            UpdateFadeOut();
             if (_def == null) return;
             UpdatePartnerCollision();
             float t = Time.time - _since;
             float w = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / Mathf.Max(0.05f, Plugin.AlignTime.Value)));
-            if (_clip == null) // a custom animation drives the whole body itself
+            if (_clip != null) _clip.SetWeight(w); // a custom animation drives the whole body itself
+            else
             {
                 if (_mirror != null && _mirrorProbe != null && Quaternion.Angle(_mirrorProbe.rotation, _mirrorWritten) > 0.01f)
                 {
@@ -84,7 +108,19 @@ namespace CouplesEmotes
             }
         }
 
+        private void UpdateFadeOut()
+        {
+            if (_fading == null) return;
+            float t = (Time.time - _fadeStart) / FadeOutTime;
+            if (t >= 1f) StopFadeOut();
+            else _fading.SetWeight(_fadeFrom * (1f - Mathf.SmoothStep(0f, 1f, t)));
+        }
 
+        private void StopFadeOut()
+        {
+            _fading?.Dispose();
+            _fading = null;
+        }
 
         private void OnPoseChanged(string pose)
         {
@@ -107,7 +143,11 @@ namespace CouplesEmotes
             }
 
             var clip = AnimationBundle.GetClip(_pose.ClipName);
-            if (clip != null && _player.m_animator != null) _clip = new AnimationBundle.ClipPlayer(_player.m_animator, clip);
+            if (clip != null && _player.m_animator != null)
+            {
+                StopFadeOut(); // one clip at a time on an Animator
+                _clip = new AnimationBundle.ClipPlayer(_player.m_animator, clip);
+            }
 
             if (_isA && Plugin.ShowLabelAboveHead.Value && Chat.instance != null)
                 Chat.instance.SetNpcText(_player.gameObject, Vector3.up * 2.1f, 20f, 3.5f, "", _def.DisplayName, false);
@@ -196,7 +236,14 @@ namespace CouplesEmotes
             if (_pose != null && _pose.Mode == BodyMode.Attach) _clearLyingAt = Time.time + 1.5f;
             RestoreCollision();
             _partnerId = 0;
-            if (_clip != null) { _clip.Dispose(); _clip = null; }
+            if (_clip != null)
+            {
+                StopFadeOut();
+                _fading = _clip;
+                _fadeFrom = _clip.Weight;
+                _fadeStart = Time.time;
+                _clip = null;
+            }
             if (_hearts != null) { _hearts.StopEmitting(); _hearts = null; }
             if (_mirror != null) { _mirror.Dispose(); _mirror = null; }
             if (_visualTouched && _visual != null)
@@ -210,7 +257,11 @@ namespace CouplesEmotes
             _pose = null;
         }
 
-        private void OnDestroy() => Stop();
+        private void OnDestroy()
+        {
+            Stop();
+            StopFadeOut();
+        }
 
         // ------------------------------------------------------------------ procedural overlay
 

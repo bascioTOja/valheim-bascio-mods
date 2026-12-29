@@ -21,6 +21,7 @@ namespace CouplesEmotes
         internal static bool Enabled => Environment.GetEnvironmentVariable("COUPLES_EMOTES_AUTOTEST") == "1";
         private static string OutDir => Environment.GetEnvironmentVariable("COUPLES_EMOTES_AUTOTEST_DIR")
                                         ?? Path.Combine(BepInEx.Paths.BepInExRootPath, "CouplesEmotesTest");
+        private static bool PairsOnly => Environment.GetEnvironmentVariable("COUPLES_EMOTES_AUTOTEST_ONLY") == "pairs";
         private static bool _menuStarted, _gameStarted;
         private static StreamWriter _log;
 
@@ -140,6 +141,11 @@ namespace CouplesEmotes
 
             SetTime(0.5f);
             _self = p;
+            BepInEx.Logging.Logger.Listeners.Add(new ProblemListener());
+            Application.logMessageReceived += OnUnityLog;
+            // Grass would hide the lying bodies (only in memory, the settings stay as they are).
+            ClutterSystem.instance.m_quality = ClutterSystem.Quality.Off;
+            ClutterSystem.instance.ClearAll();
 
             // 1. Find a flat, dry, empty spot (the spawn has stones and the altar).
             var lie = EmoteRegistry.Get("lie_t");
@@ -169,6 +175,8 @@ namespace CouplesEmotes
             L("start " + State(p));
             yield return Shot("00_standing");
 
+            if (!PairsOnly)
+            {
             // 2. Wheel opens on the hotkey path.
             CoupleWheel.OpenWheel();
             yield return new WaitForSeconds(1.2f);
@@ -204,12 +212,17 @@ namespace CouplesEmotes
                 yield return new WaitForSeconds(1.2f);
             }
 
+            }
+            yield return PairShots(p);
+            if (PairsOnly) { L($"RESULT: {_passed} passed, {_failed} failed"); yield return Quit(); yield break; }
+            if (found) { p.transform.position = best + Vector3.up * 0.2f; p.m_body.position = p.transform.position; }
+            var driver = p.GetComponent<PoseDriver>();
+
             // 4. Every pose in solo mode, both roles; then end it the vanilla way (movement input).
             int n = 3;
             foreach (var def in EmoteRegistry.All)
             foreach (bool asA in new[] { true, false })
             {
-                if (def.Symmetric && !asA && def.RoleA.Procedural == def.RoleB.Procedural && def.RoleA.Mode == BodyMode.Stand) continue;
                 string tag = $"{n:00}_{def.Id}_{(asA ? "A" : "B")}";
                 n++;
                 p.transform.rotation = Quaternion.identity;
@@ -220,7 +233,9 @@ namespace CouplesEmotes
                 L($"{tag} active: {State(p)} inEmote={p.InEmote()} body: {Commands.Measure(p)}");
                 Check(SessionManager.Current != null && SessionManager.Current.Def == def, tag + ": the pose is active");
                 int hearts = Object.FindObjectsByType<HeartsEffect>(FindObjectsSortMode.None).Length;
-                Check(hearts > 0 == (def.Effect == EmoteEffect.Hearts), tag + ": hearts only for an emote with hearts", hearts.ToString());
+                Check(hearts > 0 == (asA && def.Effect == EmoteEffect.Hearts), tag + ": hearts only above A of an emote with hearts", hearts.ToString());
+                bool custom = AnimationBundle.GetClip((asA ? def.RoleA : def.RoleB).ClipName) != null;
+                Check(driver.ClipWeight == (custom ? 1f : -1f), tag + (custom ? ": own animation fully blended in" : ": no own animation"), driver.ClipWeight.ToString("0.00"));
                 yield return Shot(tag);
                 // Movement input, exactly as PlayerController would send it.
                 p.SetControls(Vector3.forward, false, false, false, false, false, false, false, false, false, false, false);
@@ -230,18 +245,36 @@ namespace CouplesEmotes
                 float asked = Time.time;
                 while (SessionManager.Current != null && Time.time - asked < 6f) yield return null;
                 Check(SessionManager.Current == null, tag + ": movement ends it", $"after {Time.time - asked:0.0} s");
+                if (custom) Check(driver.ClipWeight > 0f && driver.ClipWeight <= 1f, tag + ": starts to blend out", driver.ClipWeight.ToString("0.00"));
                 asked = Time.time;
                 while (!(p.CanMove() && !p.IsAttached()) && Time.time - asked < 6f) yield return null;
                 Check(p.CanMove() && !p.IsAttached(), tag + ": gets up and is free to move", $"after {Time.time - asked:0.0} s");
                 L($"{tag} after move: {State(p)}");
                 SessionManager.End("cleanup", false);
-                yield return new WaitForSeconds(0.5f);
+                yield return new WaitForSeconds(0.6f);
+                Check(driver.ClipWeight == -1f, tag + ": the own animation is gone afterwards", driver.ClipWeight.ToString("0.00"));
                 if (found)
                 {
                     p.transform.position = best + Vector3.up * 0.2f;
                     p.m_body.position = p.transform.position;
                 }
                 yield return new WaitForSeconds(0.8f);
+            }
+
+            // 4b. Interrupted while blending in, and a new emote while the old one blends out.
+            foreach (string first in new[] { "hug", "lie_t", "lie_back" })
+            {
+                SessionManager.StartSolo(EmoteRegistry.Get(first), true);
+                yield return new WaitForSeconds(0.25f);
+                Check(driver.ClipWeight > 0f && driver.ClipWeight < 1f, first + ": half blended in after 0.25 s", driver.ClipWeight.ToString("0.00"));
+                SessionManager.End(null, false);
+                for (float t = 0f; SessionManager.Current != null && t < 6f; t += Time.deltaTime) yield return null;
+                yield return new WaitForSeconds(0.1f);
+                L($"{first} interrupted, then kiss: {SessionManager.StartSolo(EmoteRegistry.Get("kiss"), true)}");
+                yield return new WaitForSeconds(0.3f);
+                SessionManager.End(null, false);
+                yield return new WaitForSeconds(4f);
+                Check(driver.ClipWeight == -1f && p.CanMove() && !p.IsAttached(), first + ": free after an interrupted start", $"{driver.ClipWeight:0.00} canMove={p.CanMove()}");
             }
 
             // 5. Timeout of a short emote (kiss) without moving.
@@ -252,9 +285,77 @@ namespace CouplesEmotes
             while (SessionManager.Current != null && Time.time - t0 < 15f) yield return null;
             Check(SessionManager.Current == null, "the kiss ends by itself");
             L($"kiss ended by itself after {Time.time - t0:0.0}s (configured {Plugin.KissDuration.Value}s + align {Plugin.AlignTime.Value}s)");
+            Check(Problems.Count == 0, "no exceptions or warnings of this mod", string.Join(" | ", Problems));
             L($"RESULT: {_passed} passed, {_failed} failed");
 
             yield return Quit();
+        }
+
+        /// <summary>Both roles at once: the player as A and a stand-in as B, posed only through its ZDO, as on another computer.</summary>
+        private static IEnumerator PairShots(Player p)
+        {
+            foreach (var def in EmoteRegistry.All)
+            {
+                if (AnimationBundle.GetClip(def.RoleA.ClipName) == null) continue; // placeholders did not change
+                p.transform.rotation = Quaternion.identity;
+                Vector3 start = p.transform.position, middle = start + Vector3.forward * 0.4f;
+                _other = CreateStandIn(start + Vector3.forward * 0.9f, Vector3.back);
+                yield return new WaitForSeconds(1.5f);
+                Physics.IgnoreCollision(p.m_collider, _other.m_collider, true);
+                // As StartSolo plans it, from where the player stands now.
+                p.transform.rotation = Quaternion.identity;
+                middle = p.transform.position + Vector3.forward * 0.4f;
+                if (!SessionManager.PlanRoles(def, middle, Quaternion.identity, out _, out _, out var posB, out var rotB, out string why)) { Check(false, def.Id + ": room for both", why); RemoveStandIn(); continue; }
+                bool low = def.RoleA.Mode != BodyMode.Stand;
+                _viewAt = middle + Vector3.up * (low ? 0.3f : 1.1f);
+                Vector3 side = middle + new Vector3(low ? 2.1f : 1.9f, low ? 1.3f : 1.5f, low ? 1.2f : 0.7f), other = middle + new Vector3(-2.0f, low ? 1.6f : 1.7f, -0.6f);
+                _viewFrom = side;
+                string r = SessionManager.StartSolo(def, true);
+                var zdo = _other.m_nview.GetZDO();
+                Vector3 from = _other.transform.position;
+                Quaternion turned = _other.transform.rotation;
+                zdo.Set(SessionManager.PoseKey, $"{def.Id}|B|0|1");
+                L($"pair {def.Id}: {r}; B at {posB}");
+                float t = 0f;
+                int shot = 0;
+                while (t < 3f)
+                {
+                    float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / Plugin.AlignTime.Value));
+                    PinOther(zdo, Vector3.Lerp(from, posB, k), Quaternion.Slerp(turned, rotB, k));
+                    if (shot < 4 && t >= new[] { 0.15f, 0.3f, 0.6f, 2.2f }[shot]) Snap($"pair_{def.Id}_{++shot}in");
+                    if (shot == 4 && t > 2.4f) _viewFrom = other;
+                    if (shot == 4 && t > 2.6f) { shot++; Snap($"pair_{def.Id}_5other"); }
+                    yield return null;
+                    t += Time.deltaTime;
+                }
+                Check(p.GetComponent<PoseDriver>().ClipWeight == 1f && _other.GetComponent<PoseDriver>().ClipWeight == 1f, def.Id + ": both play the own animation");
+                _viewFrom = side;
+                SessionManager.End(null, false);
+                while (SessionManager.Current != null && t < 9f) { PinOther(zdo, posB, rotB); yield return null; t += Time.deltaTime; }
+                zdo.Set(SessionManager.PoseKey, "");
+                for (t = 0f, shot = 0; t < 3f; t += Time.deltaTime)
+                {
+                    PinOther(zdo, posB, rotB);
+                    if (shot < 3 && t >= new[] { 0.15f, 0.3f, 0.8f }[shot]) Snap($"pair_{def.Id}_{6 + shot++}out");
+                    yield return null;
+                }
+                Check(p.GetComponent<PoseDriver>().ClipWeight == -1f && _other.GetComponent<PoseDriver>().ClipWeight == -1f, def.Id + ": both blended out");
+                RemoveStandIn();
+                _viewFrom = null;
+                p.transform.position = start;
+                p.m_body.position = start;
+                yield return new WaitForSeconds(1f);
+            }
+        }
+
+        private static void PinOther(ZDO zdo, Vector3 position, Quaternion rotation)
+        {
+            zdo.SetPosition(position);
+            zdo.SetRotation(rotation);
+            _other.transform.SetPositionAndRotation(position, rotation);
+            _other.m_body.position = position;
+            _other.m_body.rotation = rotation;
+            _other.m_body.linearVelocity = Vector3.zero;
         }
 
         private static IEnumerator Quit()

@@ -9,7 +9,7 @@ namespace CouplesEmotes.Animation
 {
     /// <summary>
     /// Draws both characters playing the built clips, placed as in the mod, without the game. One PNG per emote:
-    /// rows = moments (see Moments), columns = from the side, from behind A, from above, close-up of the heads.
+    /// rows = moments (see Moments), columns = from the side, from behind A, from behind B, from above, close-up of the heads.
     /// </summary>
     static class PosePreview
     {
@@ -35,7 +35,7 @@ namespace CouplesEmotes.Animation
             var preview = new PreviewRenderUtility();
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             var groundMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.45f, 0.5f, 0.42f) };
-            const int columns = 4;
+            const int columns = 5;
             var sheet = new Texture2D(Cell * columns, Cell * Moments.Length, TextureFormat.RGB24, false);
             try
             {
@@ -67,6 +67,7 @@ namespace CouplesEmotes.Animation
                     {
                         (new Vector3(d, d * 0.1f, 0f), c, Vector3.up),
                         (new Vector3(0f, d * 0.1f, -d), c, Vector3.up),
+                        (new Vector3(0f, d * 0.1f, d), c, Vector3.up),
                         (new Vector3(0f, d, 0f), c, Vector3.forward),
                         (new Vector3(0.9f, 0.35f, -0.25f).normalized * headDistance, heads, Vector3.up),
                     };

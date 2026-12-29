@@ -81,7 +81,5 @@ if ($Deploy) {
     $dest = Join-Path $GameDir "BepInEx\plugins\CouplesEmotes"
     New-Item -ItemType Directory -Force $dest | Out-Null
     Copy-Item $dll $dest -Force
-    $bundleDir = Join-Path $root "assets"
-    if (Test-Path (Join-Path $bundleDir "couplesemotes")) { Copy-Item (Join-Path $bundleDir "couplesemotes") $dest -Force }
     Write-Host "Deployed to $dest"
 }

@@ -12,7 +12,7 @@ namespace CouplesEmotes
     {
         public const string Guid = "bascio.valheim.couplesemotes";
         public const string Name = "Couples Emotes";
-        public const string Version = "1.3.0";
+        public const string Version = "1.4.0";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;
@@ -103,7 +103,7 @@ namespace CouplesEmotes
             DebugLog = Config.Bind(ConfigMigration.Debug, "DebugLog", false, "Extra logging in BepInEx/LogOutput.log.");
 
             EmoteRegistry.RegisterBuiltIns();
-            AnimationBundle.TryLoad(System.IO.Path.GetDirectoryName(Info.Location));
+            AnimationBundle.Load();
 
             _harmony = new Harmony(Guid);
             _harmony.PatchAll(typeof(Plugin).Assembly);

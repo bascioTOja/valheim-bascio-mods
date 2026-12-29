@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0
+
+- New animations, made for this mod: Hug, Kiss, Lying side by side, Cuddling on the side, Lying in a T shape and Head on the lap.
+  Face to face looks the same as before.
+- In Cuddling on the side you now lie in each other's arms.
+- Characters move smoothly into the pose and out of it.
+- During the new animations the head stays in the pose instead of turning after the camera.
+- Works together with 1.3.0, but a player with the older version still sees the old poses.
+
 ## 1.3.0
 
 - New chat commands: `;blowkiss`, `;cupid` and `;flower` fly to the player you look at, `;petals` and `;fireflies` surround you and

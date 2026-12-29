@@ -18,11 +18,11 @@ Stand face to face, press **H**, pick an emote. Both characters move smoothly in
 
 | Emote | What happens | Lasts |
 |---|---|---|
-| Hug | You stand close and hold each other | 6 seconds |
+| Hug | You stand close with your arms around each other | 6 seconds |
 | Kiss | A kiss, with hearts above you | 4 seconds |
-| Lying side by side | You both lie on your backs, next to each other | until you move |
-| Cuddling on the side | You lie on your sides, facing each other | until you move |
-| Lying in a T shape | Your partner rests their head on your belly | until you move |
+| Lying side by side | You both lie on your backs, next to each other, holding hands | until you move |
+| Cuddling on the side | You lie on your sides, facing each other, in each other's arms | until you move |
+| Lying in a T shape | Your partner rests their head on your belly, your hand is on their hair | until you move |
 | Head on the lap | You sit, your partner lies with their head on your lap | until you move |
 | Face to face | Your partner lies down, you sit on their lap facing them | until you move |
 
@@ -97,7 +97,7 @@ Something sounds odd in your language? [Let me know](https://github.com/bascioTO
 
 ## Good to know
 
-- The poses are built from Valheim's own animations, so they fit the game's style, but on uneven ground they may not line up perfectly.
+- The poses are made for flat ground. On a slope or a bump they may not line up perfectly, and a hand or foot may sink into the ground.
 - An emote will not start in water or with a wall between you.
 
 ---
