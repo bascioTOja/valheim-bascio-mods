@@ -10,7 +10,7 @@ namespace CouplesEmotes
     public static class ConfigMigration
     {
         public const string Controls = "1. Controls", Partner = "2. Finding a partner", Duration = "3. Duration",
-            Appearance = "4. Appearance", Kiss = "5. Kiss command", Debug = "9. Debug";
+            Appearance = "4. Appearance", Kiss = "5. Kiss command", Effects = "6. Chat effects", Debug = "9. Debug";
 
         private static readonly Dictionary<string, string> Renamed = new Dictionary<string, string>
         {

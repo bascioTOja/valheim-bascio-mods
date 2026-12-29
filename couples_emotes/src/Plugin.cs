@@ -12,7 +12,7 @@ namespace CouplesEmotes
     {
         public const string Guid = "bascio.valheim.couplesemotes";
         public const string Name = "Couples Emotes";
-        public const string Version = "1.2.0";
+        public const string Version = "1.3.0";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;
@@ -34,6 +34,12 @@ namespace CouplesEmotes
         internal static ConfigEntry<bool> ShowKissHearts;
         internal static ConfigEntry<float> KissRadius;
         internal static ConfigEntry<float> KissHeartsSeconds;
+        internal static ConfigEntry<bool> EnableEffects;
+        internal static ConfigEntry<bool> ShowEffects;
+        internal static ConfigEntry<float> EffectRange;
+        internal static ConfigEntry<float> EffectRadius;
+        internal static ConfigEntry<float> PetalsSeconds;
+        internal static ConfigEntry<float> FirefliesSeconds;
         internal static ConfigEntry<bool> DebugLog;
 
         private Harmony _harmony;
@@ -79,6 +85,21 @@ namespace CouplesEmotes
             KissHeartsSeconds = Config.Bind(ConfigMigration.Kiss, "KissHeartsSeconds", 2.5f,
                 new ConfigDescription("How long new hearts keep appearing after ;kiss, in seconds.",
                     new AcceptableValueRange<float>(0.5f, 15f)));
+            EnableEffects = Config.Bind(ConfigMigration.Effects, "EnableEffects", true,
+                "Turns on ;blowkiss, ;cupid, ;flower, ;petals and ;fireflies (also with / and in the console, except blowkiss,\n" +
+                "which is an emote of the game there).");
+            ShowEffects = Config.Bind(ConfigMigration.Effects, "ShowEffects", true,
+                "Show these effects when you or another player with this mod uses them.");
+            EffectRange = Config.Bind(ConfigMigration.Effects, "EffectRange", 15f,
+                new ConfigDescription("How far ;blowkiss, ;cupid and ;flower fly (m).",
+                    new AcceptableValueRange<float>(2f, ChatEffects.MaxRange)));
+            EffectRadius = Config.Bind(ConfigMigration.Effects, "EffectRadius", 5f,
+                new ConfigDescription("Players within this distance (m) of the one who uses ;petals or ;fireflies get the effect too.",
+                    new AcceptableValueRange<float>(0f, ChatEffects.MaxRadius)));
+            PetalsSeconds = Config.Bind(ConfigMigration.Effects, "PetalsSeconds", 8f,
+                new ConfigDescription("About how long ;petals lasts, in seconds.", new AcceptableValueRange<float>(5f, 60f)));
+            FirefliesSeconds = Config.Bind(ConfigMigration.Effects, "FirefliesSeconds", 12f,
+                new ConfigDescription("About how long ;fireflies lasts, in seconds.", new AcceptableValueRange<float>(5f, 60f)));
             DebugLog = Config.Bind(ConfigMigration.Debug, "DebugLog", false, "Extra logging in BepInEx/LogOutput.log.");
 
             EmoteRegistry.RegisterBuiltIns();
@@ -109,6 +130,9 @@ namespace CouplesEmotes
 
         internal static void Debug(string msg)
         {
+#if COUPLES_AUTOTEST
+            if (AutoTest.Enabled) { Log.LogInfo(msg); return; } // without changing the user's setting
+#endif
             if (DebugLog != null && DebugLog.Value) Log.LogInfo(msg);
         }
     }

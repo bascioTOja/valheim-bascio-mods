@@ -18,7 +18,8 @@ No .NET SDK and no NuGet package downloads needed.
 `assembly_valheim.dll` / `assembly_utils.dll` from your install (the folder is in .gitignore - do not commit it).
 
 The offline tests (`tests\OfflineTests.cs`) check the translations, that the installed game uses the same language names, that
-settings from 1.0.1 are kept, and how `;kiss` is recognised and packed for the network. They do not run the game.
+settings from 1.0.1 are kept, how the chat commands are recognised and packed for the network, and how the target of a flying effect is
+chosen. They do not run the game.
 
 ## Emotes and their poses
 
@@ -90,7 +91,7 @@ of a setting's identity.
 
 | Command | Description |
 |---|---|
-| `kiss` | the same as `;kiss` in chat; not registered if another mod already has a command with this name |
+| `kiss`, `cupid`, `flower`, `petals`, `fireflies` | the same as in chat; not registered if another mod already has a command with this name. `blowkiss` is the game's own emote. |
 | `ce_list` | list of emotes |
 | `ce_check <id>` | checks the partner and the place without starting |
 | `ce_solo <id> [A\|B]` | plays a role alone (singleplayer test, imaginary partner 0.8 m in front of you) |
@@ -108,12 +109,15 @@ of a setting's identity.
 
 - `CouplesEmotes_KissHearts` (to everyone): protocol version and the ZDOIDs of the players who get hearts, at most 32. Cooldown: 1 s when
   sending, 0.5 s per sender when receiving. Clients and servers without the mod ignore it.
+- `CouplesEmotes_Effect` (to everyone, since 1.3.0): protocol version, effect number (`ChatEffect`), the sender's ZDOID, the ZDOIDs of
+  the players who get the effect (at most 32; for the flying ones the target or nobody), and the end point of the flight as three
+  integers in centimetres. An unknown effect number is skipped, so a new effect does not need a new protocol version.
 
 ## The `;kiss` command
 
-`src\KissCommand.cs`. A prefix on `Chat.InputText` takes a line that starts with `;kiss` or `/kiss` and skips the original, so the line never
-reaches `Terminal.TryRunCommand`, where Server Devcommands would split it at `;`. Any text after the command is ignored. The command
-character has to be the first character. The sender picks the players (`Player.GetPlayersInRange`, always including themselves).
+`src\ChatCommands.cs` has the table of all chat commands, the shared 1 s cooldown and one prefix on `Chat.InputText`. It takes a line that
+starts with a command (`;kiss` or `/kiss`) and skips the original, so the line never reaches `Terminal.TryRunCommand`, where Server Devcommands would split it at `;`. Any text after the command is ignored. The command
+character has to be the first character. The rest of `;kiss` is in `src\KissCommand.cs`: the sender picks the players (`Player.GetPlayersInRange`, always including themselves).
 
 Manual tests:
 
@@ -131,6 +135,42 @@ Manual tests:
 
 With `DebugLog = true` the log contains `Kiss sent: N player(s) within 1.5 m` (sender) and
 `Kiss from peer ...: hearts above N/M player(s)` (every client with the mod).
+
+## The other chat commands
+
+`;blowkiss`, `;cupid`, `;flower`, `;petals` and `;fireflies`. Sending, receiving and the choice of the target are in `src\ChatEffects.cs`.
+
+- **Target:** the living player nearest to the middle of the screen, within a cone of 6 degrees plus the height of their body, up to
+  `EffectRange` from the sender, with a free line from the sender's head to their head or chest. The sender chooses, the others only show.
+- **No target:** the flight ends at the first obstacle or at `EffectRange`.
+- **Drawing:** every client plays the effect by itself (`EffectFlight.cs`, `AmbientEffect.cs`, `HeartsEffect.cs`) and follows the target
+  as it sees it. A target that dies, logs out or jumps more than 10 m in one frame lets the effect fade without a burst.
+- **Received data** is not trusted: end points and players too far from the sender are ignored, a flight without a target is shortened
+  to the local `EffectRange`, durations are always the local settings, and at most 40 flights are shown at once.
+- **Models:** `GameModels.cs` copies the mesh and materials of `ArrowWood` and `Dandelion` onto plain objects. Never instantiate the
+  prefabs: their ZNetView would create real items. Which axis of the model is its length is set in `EffectFlight.cs` (z for both); the thicker
+  end and the size are measured on the mesh, and `DebugLog` prints them once per model
+  (`Model ArrowWood: ...`). If an item is missing, a heart flies instead and a warning is logged.
+- No ZDOs, colliders or damage.
+
+Manual tests, A and B with the mod, both watching:
+
+| # | Test | Expected |
+|---|---|---|
+| 1 | A looks at B from ~8 m: `;blowkiss` | A heart flies in a gentle arc and bursts above B's head. Both see it. |
+| 1a | A: `/blowkiss` | The character plays the game's own emote. No heart flies. |
+| 2 | The same with `;cupid` | A pink arrow flies point first with a trail of hearts. Hearts burst above A and B. B loses no health. |
+| 3 | The same with `;flower` | A flower flies to B, floats blossom up above B's head for about 5 s and fades. |
+| 4 | B runs sideways during 1-3 | The effect follows B. |
+| 5 | A looks away, or B is behind a wall or more than 15 m away: 1-3 | It flies ahead, stops at the wall and fades. No burst. |
+| 6 | B goes through a portal, dies or logs out while it flies | It fades without a burst, no errors in the log. |
+| 7 | ~4 m apart: `;petals`, then `;fireflies` (also at night) | Around both players, for about 8 and 12 s. |
+| 8 | The same, ~8 m apart | Only around A, for both players. |
+| 9 | `;kiss` and `;petals` within a second | Only the first one works. |
+| 10 | `ShowEffects = false` for B, A uses 1 | A sees it, B does not. |
+| 11 | `EnableEffects = false`, `;petals` | No effect, the game handles the line. `;kiss` still works. |
+| 12 | C without the mod or with 1.2.0 nearby | C sees nothing and has no errors in the log. |
+| 13 | Dedicated server without the mod | Tests 1 and 7 work. |
 
 ## Two-player test (checklist)
 
@@ -169,4 +209,10 @@ commands enabled, e.g. through Server Devcommands). For full logs set in
 
 `.\build.ps1 -AutoTest` compiles a self-driving test (`AutoTest.cs`). The normal build and the deployed DLL do not
 contain it. The test only runs with `COUPLES_EMOTES_AUTOTEST=1` and only on the character `CETest` in a local
-world `CETest` without other players.
+world `CETest` without other players. Screenshots and `autotest.log` go to `COUPLES_EMOTES_AUTOTEST_DIR` (default:
+`BepInEx\CouplesEmotesTest`). `COUPLES_EMOTES_AUTOTEST_NOQUIT=1` leaves the game running at the end.
+
+With `COUPLES_EMOTES_AUTOTEST_ONLY=effects` it tests only the chat commands (`AutoTestEffects.cs`): a stand-in player that is never saved,
+real chat input, `PASS`/`FAIL` lines and a `RESULT` line. It covers each flying effect with a target, a moving target, no target and a
+wall, a target that teleports or logs out, petals, fireflies by day and night, and `;kiss`. It cannot show what a second computer sees.
+Without `ONLY` it goes through the wheel and every pose alone (active, hearts, ends on movement, free to move again), also with a `RESULT` line.

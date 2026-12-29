@@ -14,8 +14,9 @@ namespace CouplesEmotes
     /// starts. It loads (or creates) a separate character "cetest" and world "CETest" - never the user's own saves -
     /// then exercises the wheel, validation and every pose in solo mode, writes screenshots + a log to
     /// COUPLES_EMOTES_AUTOTEST_DIR (default: BepInEx/CouplesEmotesTest) and quits. No mouse/keyboard input is sent.
+    /// With COUPLES_EMOTES_AUTOTEST_ONLY=effects it tests only the chat effects (AutoTestEffects.cs).
     /// </summary>
-    internal static class AutoTest
+    internal static partial class AutoTest
     {
         internal static bool Enabled => Environment.GetEnvironmentVariable("COUPLES_EMOTES_AUTOTEST") == "1";
         private static string OutDir => Environment.GetEnvironmentVariable("COUPLES_EMOTES_AUTOTEST_DIR")
@@ -130,6 +131,15 @@ namespace CouplesEmotes
             if (p == null) { L("no player"); yield break; }
             p.m_godMode = true;
             if (GameCamera.instance != null) GameCamera.instance.m_distance = 4.5f;
+            if (EffectsOnly)
+            {
+                yield return Guarded(EffectsRoutine(), CleanUpEffects);
+                yield return Quit();
+                yield break;
+            }
+
+            SetTime(0.5f);
+            _self = p;
 
             // 1. Find a flat, dry, empty spot (the spawn has stones and the altar).
             var lie = EmoteRegistry.Get("lie_t");
@@ -186,7 +196,7 @@ namespace CouplesEmotes
                     p.AttachStart(anchor.transform, null, true, false, false, name, Vector3.up * 0.1f, null);
                 }
                 else p.StartEmote(name, false);
-                yield return new WaitForSeconds(2.5f);
+                yield return new WaitForSeconds(name == "attach_bed" ? 4f : 2.5f); // leaving the bed pose earlier freezes the character (vanilla)
                 L($"calib {name}: {Commands.Measure(p)}");
                 yield return Shot("calib_" + name);
                 if (anchor != null) { p.AttachStop(); Object.Destroy(anchor); }
@@ -208,12 +218,21 @@ namespace CouplesEmotes
                 L($"{tag}: {r}");
                 yield return new WaitForSeconds(Plugin.AlignTime.Value + 1.8f);
                 L($"{tag} active: {State(p)} inEmote={p.InEmote()} body: {Commands.Measure(p)}");
+                Check(SessionManager.Current != null && SessionManager.Current.Def == def, tag + ": the pose is active");
+                int hearts = Object.FindObjectsByType<HeartsEffect>(FindObjectsSortMode.None).Length;
+                Check(hearts > 0 == (def.Effect == EmoteEffect.Hearts), tag + ": hearts only for an emote with hearts", hearts.ToString());
                 yield return Shot(tag);
                 // Movement input, exactly as PlayerController would send it.
                 p.SetControls(Vector3.forward, false, false, false, false, false, false, false, false, false, false, false);
                 yield return null;
                 p.SetControls(Vector3.zero, false, false, false, false, false, false, false, false, false, false, false);
-                yield return new WaitForSeconds(0.8f);
+                // A lying pose ends only after the character has lain down (SessionManager.MinBedTime).
+                float asked = Time.time;
+                while (SessionManager.Current != null && Time.time - asked < 6f) yield return null;
+                Check(SessionManager.Current == null, tag + ": movement ends it", $"after {Time.time - asked:0.0} s");
+                asked = Time.time;
+                while (!(p.CanMove() && !p.IsAttached()) && Time.time - asked < 6f) yield return null;
+                Check(p.CanMove() && !p.IsAttached(), tag + ": gets up and is free to move", $"after {Time.time - asked:0.0} s");
                 L($"{tag} after move: {State(p)}");
                 SessionManager.End("cleanup", false);
                 yield return new WaitForSeconds(0.5f);
@@ -231,8 +250,15 @@ namespace CouplesEmotes
             L("kiss timeout test: " + k);
             float t0 = Time.time;
             while (SessionManager.Current != null && Time.time - t0 < 15f) yield return null;
+            Check(SessionManager.Current == null, "the kiss ends by itself");
             L($"kiss ended by itself after {Time.time - t0:0.0}s (configured {Plugin.KissDuration.Value}s + align {Plugin.AlignTime.Value}s)");
+            L($"RESULT: {_passed} passed, {_failed} failed");
 
+            yield return Quit();
+        }
+
+        private static IEnumerator Quit()
+        {
             L("done; quitting");
             yield return new WaitForSeconds(1f);
             if (Environment.GetEnvironmentVariable("COUPLES_EMOTES_AUTOTEST_NOQUIT") != "1") Application.Quit();

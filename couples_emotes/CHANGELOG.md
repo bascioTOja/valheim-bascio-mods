@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+
+- New chat commands: `;blowkiss`, `;cupid` and `;flower` fly to the player you look at, `;petals` and `;fireflies` surround you and
+  nearby players. They also work with `/` and in the console, except `blowkiss`: there it stays the game's own emote.
+- New settings for them in the section `6. Chat effects`.
+- Players need this version to see the new effects. With 1.2.0 everything else still works together.
+
 ## 1.2.0
 
 - Added the `;kiss` command (also `/kiss`, or `kiss` in the console): hearts above you and nearby players. It was part of Chat Fixer before.

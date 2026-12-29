@@ -65,6 +65,7 @@ namespace CouplesEmotes
             ZRoutedRpc.instance.Register<ZPackage>(RpcStart, OnRpcStart);
             ZRoutedRpc.instance.Register<ZPackage>(RpcEnd, OnRpcEnd);
             KissCommand.RegisterRpc();
+            ChatEffects.RegisterRpc();
             _rpcRegistered = true;
             Plugin.Debug("RPCs registered");
         }

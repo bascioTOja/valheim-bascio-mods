@@ -11,6 +11,7 @@ Stand face to face, press **H**, pick an emote. Both characters move smoothly in
 - **A wheel that feels like part of the game**, just like Valheim's own emote wheel, with mouse and gamepad.
 - **A free camera** during an emote: fly around and frame the perfect screenshot.
 - **Hearts** when you kiss, of course, or whenever you type `;kiss` in chat.
+- **Little gestures from chat:** blow a kiss, shoot Cupid's arrow, send a flower, or let rose petals and fireflies surround you.
 - **14 languages**, chosen automatically from your game settings.
 
 ## The emotes
@@ -36,8 +37,22 @@ Stand face to face, press **H**, pick an emote. Both characters move smoothly in
 **Free camera:** press **Left Alt** during an emote. Fly with WASD, Space and Ctrl to go up and down, mouse wheel to change the speed,
 Left Shift to go faster. Press Left Alt again to return. The emote goes on in the meantime.
 
-**Hearts from chat:** type `;kiss` or `/kiss`. Hearts fly above you and everyone within 1.5 m of you for a moment. You can keep walking,
-nobody has to stand face to face, and every player with the mod sees them.
+## Chat commands
+
+Type them in chat with `;` in front. `/` works too, except for `/blowkiss`, which is the game's own emote. You can keep walking, nobody has to stand face to face, and every player with the mod sees
+the effect.
+
+| Command | What happens |
+|---|---|
+| `;kiss` | Hearts fly above you and everyone within 1.5 m of you |
+| `;blowkiss` | A heart flies to the player you look at and bursts into small hearts above their head |
+| `;cupid` | Cupid's pink arrow flies to the player you look at, and hearts burst above you both. It does not hurt. |
+| `;flower` | A flower flies to the player you look at and floats above their head for a moment |
+| `;petals` | Rose petals fall on you and everyone within 5 m |
+| `;fireflies` | Fireflies rise slowly around you and everyone within 5 m. Prettiest at night. |
+
+For `;blowkiss`, `;cupid` and `;flower` point the middle of the screen at a player up to 15 m away. If nobody is there, the heart, arrow
+or flower flies ahead and fades away.
 
 ## Installation
 
@@ -64,6 +79,12 @@ Change them in game with Configuration Manager (F1), or in `BepInEx\config\basci
 | `ShowKissHearts` | `true` | Show the hearts from `;kiss`, yours and other players' |
 | `KissRadius` | `1.5` | Who else gets hearts from `;kiss`: players this close to you, in metres |
 | `KissHeartsSeconds` | `2.5` | How long the hearts from `;kiss` keep appearing, in seconds |
+| `EnableEffects` | `true` | Turns `;blowkiss`, `;cupid`, `;flower`, `;petals` and `;fireflies` on or off |
+| `ShowEffects` | `true` | Show these effects, yours and other players' |
+| `EffectRange` | `15` | How far `;blowkiss`, `;cupid` and `;flower` fly, in metres |
+| `EffectRadius` | `5` | Who else gets `;petals` and `;fireflies`: players this close to you, in metres |
+| `PetalsSeconds` | `8` | About how long `;petals` lasts, in seconds |
+| `FirefliesSeconds` | `12` | About how long `;fireflies` lasts, in seconds |
 | `FreeLookKey` | `LeftAlt` | Key for the free camera |
 | `FreeCamMaxDistance` | `40` | How far the free camera can fly, in metres, 0 = no limit |
 

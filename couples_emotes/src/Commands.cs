@@ -21,12 +21,16 @@ namespace CouplesEmotes
             if (_done) return;
             _done = true;
 
-            // The other names carry the mod's prefix; this one could belong to another mod, whose command is left alone.
-            if (Terminal.commands.ContainsKey(KissCommand.Name))
-                Plugin.Log.LogWarning("Another mod already has the console command 'kiss'; ;kiss in chat still works");
-            else
-                new Terminal.ConsoleCommand(KissCommand.Name, "[Couples Emotes] hearts above you and nearby players",
-                    args => KissCommand.RunFromConsole(args.Context));
+            // The other names carry the mod's prefix; these could belong to another mod, whose command is left alone.
+            foreach (var command in ChatCommands.All)
+            {
+                if (command.IsGameEmote) continue;
+                if (Terminal.commands.ContainsKey(command.Name))
+                    Plugin.Log.LogWarning($"Another mod already has the console command '{command.Name}'; ;{command.Name} in chat still works");
+                else
+                    new Terminal.ConsoleCommand(command.Name, "[Couples Emotes] " + command.Help,
+                        args => ChatCommands.RunFromConsole(command, args.Context));
+            }
 
             new Terminal.ConsoleCommand("ce_list", "[Couples Emotes] list registered couple emotes", args =>
             {

@@ -4,8 +4,7 @@ using UnityEngine;
 namespace CouplesEmotes
 {
     /// <summary>
-    /// Small floating hearts, drawn as camera-facing sprites. The heart texture is generated in code, so the mod
-    /// ships no image files and needs no asset bundle for this effect.
+    /// Small floating hearts, drawn as camera-facing sprites (EffectSprites).
     /// </summary>
     public class HeartsEffect : MonoBehaviour
     {
@@ -14,12 +13,14 @@ namespace CouplesEmotes
         public float SpawnInterval = 0.28f;
         public float Spread = 0.15f;
 
-        private static Sprite _sprite;
-        private static Material _material;
         private readonly List<Heart> _hearts = new List<Heart>();
         private float _next;
         private bool _emitting = true;
         private float _emitUntil = float.PositiveInfinity;
+        private const float TrailSpacing = 0.35f;
+        private bool _trail;     // hearts stay where they appeared instead of moving with Follow
+        private Vector3 _lastInTrail;
+        private Vector3 _source; // where new hearts appear
 
         // Effects started by Play, one per player.
         private static readonly Dictionary<Transform, HeartsEffect> Timed = new Dictionary<Transform, HeartsEffect>();
@@ -28,7 +29,7 @@ namespace CouplesEmotes
         {
             public Transform T;
             public SpriteRenderer R;
-            public Vector3 Vel;
+            public Vector3 Vel, Kick; // Kick fades out within about half a second
             public float Age, Life, Size, Phase;
         }
 
@@ -52,51 +53,56 @@ namespace CouplesEmotes
             Timed[target] = fx;
         }
 
+        /// <summary>Hearts left behind along the way of <paramref name="target"/>, until it is destroyed.</summary>
+        internal static void Trail(Transform target)
+        {
+            var fx = new GameObject("CouplesEmotes_HeartTrail").AddComponent<HeartsEffect>();
+            fx.Follow = target;
+            fx.Spread = 0.05f;
+            fx._trail = true;
+            fx._lastInTrail = target.position;
+        }
+
+        /// <summary>Hearts that burst out of one point.</summary>
+        internal static void Burst(Vector3 position, int count)
+        {
+            var fx = new GameObject("CouplesEmotes_HeartBurst").AddComponent<HeartsEffect>();
+            fx.transform.position = fx._source = position;
+            fx._emitting = false;
+            fx.Spread = 0.05f;
+            for (int i = 0; i < count; i++) fx.Spawn(Random.onUnitSphere * Random.Range(1.5f, 3f));
+        }
+
         private void OnDestroy()
         {
             // Follow may already be destroyed, but it is still the key.
             if (!ReferenceEquals(Follow, null) && Timed.TryGetValue(Follow, out var fx) && ReferenceEquals(fx, this)) Timed.Remove(Follow);
         }
 
-        private static void EnsureAssets()
-        {
-            if (_sprite != null) return;
-            const int n = 64;
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            var px = new Color32[n * n];
-            for (int y = 0; y < n; y++)
-            for (int x = 0; x < n; x++)
-            {
-                // Heart curve (x^2 + y^2 - 1)^3 - x^2 y^3 <= 0, sampled with 4x supersampling for soft edges.
-                int inside = 0;
-                for (int sy = 0; sy < 2; sy++)
-                for (int sx = 0; sx < 2; sx++)
-                {
-                    float fx = ((x + 0.25f + sx * 0.5f) / n - 0.5f) * 2.6f;
-                    float fy = ((y + 0.25f + sy * 0.5f) / n - 0.45f) * 2.6f;
-                    float a = fx * fx + fy * fy - 1f;
-                    if (a * a * a - fx * fx * fy * fy * fy <= 0f) inside++;
-                }
-                float shade = 0.8f + 0.2f * (y / (float)n);
-                px[y * n + x] = new Color32((byte)(235 * shade), (byte)(40 * shade), (byte)(80 * shade), (byte)(inside * 255 / 4));
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            _sprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
-            var shader = Shader.Find("Sprites/Default");
-            if (shader != null) _material = new Material(shader);
-            else Plugin.Log.LogWarning("Shader 'Sprites/Default' not found, hearts use the default sprite material");
-        }
-
         private void Update()
         {
             if (Follow == null || Time.time >= _emitUntil) _emitting = false;
-            if (Follow != null) transform.position = Follow.TransformPoint(LocalOffset);
+            if (Follow != null)
+            {
+                _source = Follow.TransformPoint(LocalOffset);
+                if (!_trail) transform.position = _source;
+            }
 
-            if (_emitting && Time.time >= _next)
+            if (_emitting && _trail)
+            {
+                // By distance, so that the trail looks the same at any frame rate.
+                for (int i = 0; i < 20 && Vector3.Distance(_lastInTrail, _source) >= TrailSpacing; i++)
+                {
+                    Vector3 now = _source;
+                    _source = _lastInTrail = Vector3.MoveTowards(_lastInTrail, now, TrailSpacing);
+                    Spawn(Vector3.zero);
+                    _source = now;
+                }
+            }
+            else if (_emitting && Time.time >= _next)
             {
                 _next = Time.time + SpawnInterval;
-                Spawn();
+                Spawn(Vector3.zero);
             }
 
             var cam = Camera.main;
@@ -111,7 +117,7 @@ namespace CouplesEmotes
                     continue;
                 }
                 float k = h.Age / h.Life;
-                h.T.position += h.Vel * Time.deltaTime + Vector3.right * (Mathf.Sin(h.Phase + h.Age * 4f) * 0.002f);
+                h.T.position += (h.Vel + h.Kick * Mathf.Exp(-4f * h.Age)) * Time.deltaTime + Vector3.right * (Mathf.Sin(h.Phase + h.Age * 4f) * 0.002f);
                 float grow = Mathf.Clamp01(h.Age / 0.25f);
                 h.T.localScale = Vector3.one * h.Size * grow;
                 var c = h.R.color; c.a = 1f - k * k; h.R.color = c;
@@ -120,18 +126,13 @@ namespace CouplesEmotes
             if (!_emitting && _hearts.Count == 0) Destroy(gameObject);
         }
 
-        private void Spawn()
+        private void Spawn(Vector3 kick)
         {
-            EnsureAssets();
-            var go = new GameObject("Heart");
-            go.transform.SetParent(transform, true);
-            go.transform.position = transform.position + new Vector3(Random.Range(-Spread, Spread), Random.Range(-0.05f, 0.1f), Random.Range(-Spread, Spread));
-            var r = go.AddComponent<SpriteRenderer>();
-            r.sprite = _sprite;
-            if (_material != null) r.sharedMaterial = _material;
+            Vector3 offset = new Vector3(Random.Range(-Spread, Spread), Random.Range(-0.05f, 0.1f), Random.Range(-Spread, Spread));
+            var r = EffectSprites.Create("Heart", transform, _source + offset, EffectSprites.Heart);
             _hearts.Add(new Heart
             {
-                T = go.transform, R = r,
+                T = r.transform, R = r, Kick = kick,
                 Vel = new Vector3(Random.Range(-0.05f, 0.05f), Random.Range(0.35f, 0.55f), Random.Range(-0.05f, 0.05f)),
                 Life = Random.Range(1.2f, 1.8f), Size = Random.Range(0.12f, 0.2f), Phase = Random.value * 6f,
             });
