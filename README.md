@@ -13,7 +13,7 @@ characters move into place together.
 - Starts for both players at once, and either of you can end it by moving
 - Free camera during an emote, for screenshots from any angle
 - Hearts when you kiss, or any time with `;kiss` in chat
-- More from chat: blow a kiss, shoot Cupid's arrow, send a flower, or call rose petals and fireflies
+- More from chat: blow a kiss, shoot Cupid's arrow, or call rose petals and fireflies
 - 14 languages, chosen automatically from your game settings
 
 ## [Zoom It](zoom_it/README.md)
