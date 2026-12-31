@@ -75,6 +75,8 @@ namespace CouplesEmotes
         public bool Symmetric = true;
         /// <summary>Distance between the two roots used by standing emotes (metres).</summary>
         public float StandDistance = 0.7f;
+        /// <summary>How much closer to the partner a player with the female body stands (metres).</summary>
+        public float FemaleCloser;
 
         /// <summary>LangTable key of the full name (short one: + ".short"). Null = Label / ShortLabel are shown as they are.</summary>
         internal string TextKey;
@@ -162,6 +164,7 @@ namespace CouplesEmotes
             {
                 // Kiss = the former hug pose/distance (arms around), plus hearts.
                 Id = "kiss", StandDistance = 0.5f,
+                FemaleCloser = 0.0105f, // her lips are that much further back in the face, so that they meet for every couple
                 Effect = EmoteEffect.Hearts,
                 Duration = () => Mathf.Max(1f, Plugin.KissDuration.Value),
                 RoleA = new RolePose { Mode = BodyMode.Stand, Procedural = ProceduralPose.HugArms, ClipName = "CE_kiss_A" },

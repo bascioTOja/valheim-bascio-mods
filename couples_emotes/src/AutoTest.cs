@@ -294,49 +294,110 @@ namespace CouplesEmotes
         /// <summary>Both roles at once: the player as A and a stand-in as B, posed only through its ZDO, as on another computer.</summary>
         private static IEnumerator PairShots(Player p)
         {
-            foreach (var def in EmoteRegistry.All)
+            // A flat floor as in a house: only a collider and a mesh on the layer of building pieces, not a real piece.
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.name = "CETest_Floor";
+            floor.layer = LayerMask.NameToLayer("piece");
+            floor.transform.position = OnGround(p.transform.position) + Vector3.up * 0.4f;
+            floor.transform.localScale = new Vector3(9f, 0.6f, 9f);
+            floor.GetComponent<MeshRenderer>().sharedMaterial = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.45f, 0.4f, 0.35f) };
+            p.transform.position = floor.transform.position + Vector3.up * 0.4f;
+            p.m_body.position = p.transform.position;
+            yield return new WaitForSeconds(1.5f);
+            yield return LogMuscles("standing", "A", p);
+            // Every emote as a man and a woman, the kiss also as the other couples: the lips have to meet for all of them.
+            var couples = new System.Collections.Generic.List<(CoupleEmoteDef def, int a, int b)>();
+            foreach (var def in EmoteRegistry.All) couples.Add((def, 0, 1));
+            foreach (var (a, b) in new[] { (0, 0), (1, 0), (1, 1) }) couples.Add((EmoteRegistry.Get("kiss"), a, b));
+            foreach (var (def, modelA, modelB) in couples)
             {
                 if (AnimationBundle.GetClip(def.RoleA.ClipName) == null) continue; // placeholders did not change
+                string shots = (modelA, modelB) == (0, 1) ? def.Id : $"{def.Id}{"mf"[modelA]}{"mf"[modelB]}";
+                p.m_nview.GetZDO().Set(ZDOVars.s_modelIndex, modelA);
                 p.transform.rotation = Quaternion.identity;
                 Vector3 start = p.transform.position, middle = start + Vector3.forward * 0.4f;
                 _other = CreateStandIn(start + Vector3.forward * 0.9f, Vector3.back);
+                _other.m_nview.GetZDO().Set(ZDOVars.s_modelIndex, modelB); // 1 = the female body
                 yield return new WaitForSeconds(1.5f);
                 Physics.IgnoreCollision(p.m_collider, _other.m_collider, true);
                 // As StartSolo plans it, from where the player stands now.
                 p.transform.rotation = Quaternion.identity;
                 middle = p.transform.position + Vector3.forward * 0.4f;
-                if (!SessionManager.PlanRoles(def, middle, Quaternion.identity, out _, out _, out var posB, out var rotB, out string why)) { Check(false, def.Id + ": room for both", why); RemoveStandIn(); continue; }
+                if (!SessionManager.PlanRoles(def, middle, Quaternion.identity, out _, out _, out var posB, out var rotB, out string why, p, _other)) { Check(false, def.Id + ": room for both", why); RemoveStandIn(); continue; }
                 bool low = def.RoleA.Mode != BodyMode.Stand;
                 _viewAt = middle + Vector3.up * (low ? 0.3f : 1.1f);
                 Vector3 side = middle + new Vector3(low ? 2.1f : 1.9f, low ? 1.3f : 1.5f, low ? 1.2f : 0.7f), other = middle + new Vector3(-2.0f, low ? 1.6f : 1.7f, -0.6f);
                 _viewFrom = side;
                 string r = SessionManager.StartSolo(def, true);
+                if (SessionManager.Current != null) SessionManager.Current.Duration = 0f; // the pictures take longer than a kiss
                 var zdo = _other.m_nview.GetZDO();
                 Vector3 from = _other.transform.position;
                 Quaternion turned = _other.transform.rotation;
                 zdo.Set(SessionManager.PoseKey, $"{def.Id}|B|0|1");
-                L($"pair {def.Id}: {r}; B at {posB}");
+                L($"pair {shots}: {r}; B at {posB}");
                 float t = 0f;
                 int shot = 0;
                 while (t < 3f)
                 {
                     float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / Plugin.AlignTime.Value));
                     PinOther(zdo, Vector3.Lerp(from, posB, k), Quaternion.Slerp(turned, rotB, k));
-                    if (shot < 4 && t >= new[] { 0.15f, 0.3f, 0.6f, 2.2f }[shot]) Snap($"pair_{def.Id}_{++shot}in");
+                    if (shot < 4 && t >= new[] { 0.15f, 0.3f, 0.6f, 2.2f }[shot]) Snap($"pair_{shots}_{++shot}in");
                     if (shot == 4 && t > 2.4f) _viewFrom = other;
-                    if (shot == 4 && t > 2.6f) { shot++; Snap($"pair_{def.Id}_5other"); }
+                    if (shot == 4 && t > 2.6f) { shot++; Snap($"pair_{shots}_5other"); }
                     yield return null;
                     t += Time.deltaTime;
                 }
+                if (def.Id == "kiss")
+                {
+                    yield return new WaitForEndOfFrame();
+                    Vector3 lipsA = Lips(p, modelA), lipsB = Lips(_other, modelB), apart = lipsB - lipsA;
+                    L($"LIPS {shots}: A {(lipsA - middle).ToString("F4")} B {(lipsB - middle).ToString("F4")} apart {(apart * 1000f).ToString("F1")} mm");
+                    L($"LIPS {shots}: heads A {(Bone(p, HumanBodyBones.Head) - p.transform.position).ToString("F4")} B {(Bone(_other, HumanBodyBones.Head) - _other.transform.position).ToString("F4")}"
+                        + $", hips A {(Bone(p, HumanBodyBones.Hips) - p.transform.position).ToString("F4")} B {(Bone(_other, HumanBodyBones.Hips) - _other.transform.position).ToString("F4")}"
+                        + $", roots A {(p.transform.position - middle).ToString("F4")} B {(_other.transform.position - middle).ToString("F4")}");
+                    Check(apart.magnitude < 0.006f, shots + ": the lips meet", (apart * 1000f).ToString("F1") + " mm");
+                }
+                // Close-ups of the feet and the faces, with the muscles as they really are in the game.
+                foreach (var who in new[] { p, _other })
+                {
+                    string role = who == p ? "A" : "B";
+                    yield return LogMuscles(shots, role, who);
+                    foreach (string part in new[] { "feet", "face" })
+                    {
+                        var anim = who.m_animator;
+                        Vector3 head = anim.GetBoneTransform(HumanBodyBones.Head).position, hips = anim.GetBoneTransform(HumanBodyBones.Hips).position;
+                        Vector3 feet = (anim.GetBoneTransform(HumanBodyBones.LeftFoot).position + anim.GetBoneTransform(HumanBodyBones.RightFoot).position) * 0.5f;
+                        if (part == "feet")
+                        {
+                            Vector3 way = Vector3.ProjectOnPlane(low ? feet - hips : who.transform.forward, Vector3.up).normalized;
+                            _viewAt = feet;
+                            _viewFrom = feet + way * 2f + Vector3.Cross(Vector3.up, way) * 2f + Vector3.up * 1.7f;
+                        }
+                        else
+                        {
+                            Vector3 way = Vector3.ProjectOnPlane(hips - head, Vector3.up);
+                            bool lies = way.magnitude > 0.4f;
+                            _viewAt = head + (lies ? Vector3.up * 0.05f : Vector3.up * 0.08f + who.transform.forward * 0.08f);
+                            _viewFrom = head + (lies ? Vector3.up * 2.8f + way.normalized * 1.2f
+                                : low ? who.transform.forward * 2.4f + who.transform.right * 1.8f - Vector3.up * 0.1f : who.transform.forward * 0.6f + who.transform.right * 3f);
+                        }
+                        _viewFov = part == "feet" ? 22f : 12f;
+                        for (float until = t + 0.35f; t < until; t += Time.deltaTime) { PinOther(zdo, posB, rotB); yield return null; }
+                        Snap($"close_{shots}_{role}_{part}");
+                        yield return null;
+                    }
+                }
+                _viewFov = 0f;
+                _viewAt = middle + Vector3.up * (low ? 0.3f : 1.1f);
                 Check(p.GetComponent<PoseDriver>().ClipWeight == 1f && _other.GetComponent<PoseDriver>().ClipWeight == 1f, def.Id + ": both play the own animation");
                 _viewFrom = side;
                 SessionManager.End(null, false);
-                while (SessionManager.Current != null && t < 9f) { PinOther(zdo, posB, rotB); yield return null; t += Time.deltaTime; }
+                while (SessionManager.Current != null && t < 12f) { PinOther(zdo, posB, rotB); yield return null; t += Time.deltaTime; }
                 zdo.Set(SessionManager.PoseKey, "");
                 for (t = 0f, shot = 0; t < 3f; t += Time.deltaTime)
                 {
                     PinOther(zdo, posB, rotB);
-                    if (shot < 3 && t >= new[] { 0.15f, 0.3f, 0.8f }[shot]) Snap($"pair_{def.Id}_{6 + shot++}out");
+                    if (shot < 3 && t >= new[] { 0.15f, 0.3f, 0.8f }[shot]) Snap($"pair_{shots}_{6 + shot++}out");
                     yield return null;
                 }
                 Check(p.GetComponent<PoseDriver>().ClipWeight == -1f && _other.GetComponent<PoseDriver>().ClipWeight == -1f, def.Id + ": both blended out");
@@ -346,7 +407,34 @@ namespace CouplesEmotes
                 p.m_body.position = start;
                 yield return new WaitForSeconds(1f);
             }
+            p.m_nview.GetZDO().Set(ZDOVars.s_modelIndex, 0);
+            Object.Destroy(floor);
+            yield return null;
         }
+
+        /// <summary>The legs and the jaw as the game draws them, to compare with unity/Poses/*.json.</summary>
+        private static IEnumerator LogMuscles(string id, string role, Player who)
+        {
+            yield return new WaitForEndOfFrame();
+            var anim = who.m_animator;
+            var pose = new HumanPose();
+            using (var handler = new HumanPoseHandler(anim.avatar, anim.transform)) handler.GetHumanPose(ref pose);
+            var names = HumanTrait.MuscleName;
+            for (int i = 0; i < names.Length; i++)
+                if (names[i].Contains("Leg") || names[i].Contains("Foot") || names[i].Contains("Toes") || names[i].Contains("Jaw"))
+                    L(string.Format(System.Globalization.CultureInfo.InvariantCulture, "MUSCLE;{0};{1};{2};{3:0.000}", id, role, names[i], pose.muscles[i]));
+        }
+
+        private static Vector3 Bone(Player p, HumanBodyBones bone) => p.m_animator.GetBoneTransform(bone).position;
+
+        /// <summary>The middle of the closed lips, measured on both bodies from the head bone in the T-pose (x right, y up, z forward).</summary>
+        private static Vector3 Lips(Player p, int model)
+        {
+            var head = p.m_animator.GetBoneTransform(HumanBodyBones.Head);
+            var lips = model == 1 ? new Vector3(0.005f, 0.062f, 0.1525f) : new Vector3(0.005f, 0.066f, 0.1625f);
+            return head.position + head.rotation * Quaternion.Inverse(HeadInTPose) * lips;
+        }
+        private static readonly Quaternion HeadInTPose = Quaternion.Euler(0.6f, 90f, 15.4f);
 
         private static void PinOther(ZDO zdo, Vector3 position, Quaternion rotation)
         {

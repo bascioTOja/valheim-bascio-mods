@@ -38,7 +38,6 @@ namespace CouplesEmotes
             new Command(KissCommand.Name, "hearts above you and nearby players", () => Plugin.EnableKiss.Value, KissCommand.Send),
             Effect("blowkiss", "a heart flies to the player you look at", ChatEffect.BlowKiss, isGameEmote: true),
             Effect("cupid", "Cupid's arrow flies to the player you look at", ChatEffect.Cupid),
-            Effect("flower", "a flower flies to the player you look at", ChatEffect.Flower),
             Effect("petals", "rose petals fall on you and nearby players", ChatEffect.Petals),
             Effect("fireflies", "fireflies around you and nearby players", ChatEffect.Fireflies),
         };

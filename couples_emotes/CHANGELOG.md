@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0
+
+- `;cupid`: you now draw a pink bow and shoot the arrow. The bow is only a picture, nothing is added to your inventory.
+- `;blowkiss`: you now blow a kiss with the game's own animation, and the heart flies from your hand.
+- You turn to the player you look at. While you walk or sit, or during an emote for two, only the arrow or heart flies, without the animation.
+- Removed the `;flower` command.
+- Feet and legs no longer look twisted in the lying and sitting poses.
+- Mouths are closed in all six new animations.
+- Kiss: the lips now meet for every couple, whichever body types they have, and the noses pass each other.
+- Works together with 1.4.0, but a player with the older version still sees the twisted feet and open mouths, does not see your bow,
+  and sees the arrow or heart start earlier.
+
 ## 1.4.0
 
 - New animations, made for this mod: Hug, Kiss, Lying side by side, Cuddling on the side, Lying in a T shape and Head on the lap.

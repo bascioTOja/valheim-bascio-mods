@@ -120,8 +120,8 @@ static class OfflineTests
     static void ChatInput()
     {
         System.Console.WriteLine("[5] Chat commands");
-        var names = new[] { "kiss", "blowkiss", "cupid", "flower", "petals", "fireflies" };
-        Check(ChatCommands.All.Select(c => c.Name).SequenceEqual(names), "the 6 commands", string.Join(", ", ChatCommands.All.Select(c => c.Name).ToArray()));
+        var names = new[] { "kiss", "blowkiss", "cupid", "petals", "fireflies" };
+        Check(ChatCommands.All.Select(c => c.Name).SequenceEqual(names), "the 5 commands", string.Join(", ", ChatCommands.All.Select(c => c.Name).ToArray()));
         foreach (var name in names)
         {
             var variants = new[] { ";" + name, ";" + name.ToUpperInvariant(), ";" + name + " for you", ";" + name + "  " }.ToList();
@@ -134,7 +134,7 @@ static class OfflineTests
             Check(wrong.Length == 0, "text that only resembles ;" + name + " is not", string.Join(" | ", wrong));
         }
         Check(new[] { "/blowkiss", "/BlowKiss", "/blowkiss x" }.All(t => ChatCommands.Find(t) == null), "/blowkiss stays the game's emote");
-        Check(new[] { null, "", ";", "/", ";shrug", ";blow kiss" }.All(t => ChatCommands.Find(t) == null), "other lines are not commands");
+        Check(new[] { null, "", ";", "/", ";shrug", ";blow kiss", ";flower", "/flower" }.All(t => ChatCommands.Find(t) == null), "other lines are not commands");
     }
 
     static void KissPackage()
@@ -178,13 +178,19 @@ static class OfflineTests
         back = ChatEffects.ReadPackage(Received(ChatEffects.BuildPackage(NewMessage(99, 1))));
         Check(back != null && !ChatEffects.IsKnown(back.Effect), "an effect from a newer version is recognised as unknown");
         Check(!ChatEffects.IsKnown(0) && !ChatEffects.IsKnown(-1) && !ChatEffects.IsKnown(6), "numbers next to the known ones are unknown");
+        Check(!ChatEffects.IsKnown(3), "the flower of older versions is unknown");
         Check(Enum.GetValues(typeof(ChatEffect)).Cast<ChatEffect>().All(e => ChatEffects.IsKnown((int)e)), "every effect is known");
-        Check((int)ChatEffect.BlowKiss == 1 && (int)ChatEffect.Cupid == 2 && (int)ChatEffect.Flower == 3 && (int)ChatEffect.Petals == 4
+        Check((int)ChatEffect.BlowKiss == 1 && (int)ChatEffect.Cupid == 2 && (int)ChatEffect.Petals == 4
             && (int)ChatEffect.Fireflies == 5, "the numbers sent over the network have not changed");
 
         byte[] whole = ChatEffects.BuildPackage(sent).GetArray();
-        Check(Enumerable.Range(0, whole.Length).All(n => ChatEffects.ReadPackage(new ZPackage(whole.Take(n).ToArray())) == null),
-            "ignored when cut at any of " + whole.Length + " places");
+        sent.Animated = true;
+        back = ChatEffects.ReadPackage(Received(ChatEffects.BuildPackage(sent)));
+        Check(back != null && back.Animated, "round trip with an animation");
+        back = ChatEffects.ReadPackage(new ZPackage(whole.Take(whole.Length - 1).ToArray()));
+        Check(back != null && !back.Animated && back.End.z == 300f, "a package from before 1.5.0 is read, without an animation");
+        Check(Enumerable.Range(0, whole.Length - 1).All(n => ChatEffects.ReadPackage(new ZPackage(whole.Take(n).ToArray())) == null),
+            "ignored when cut at any of " + (whole.Length - 1) + " places");
         foreach (int count in new[] { -1, KissCommand.MaxTargets + 1, int.MaxValue })
         {
             var pkg = new ZPackage();

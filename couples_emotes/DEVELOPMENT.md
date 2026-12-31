@@ -66,6 +66,8 @@ RegisterBuiltIn(new CoupleEmoteDef
 **Couple space:** origin = the midpoint between the players (on the ground), +Z = direction from the initiator (A)
 to the partner (B), +X = to the right of that direction, `Yaw` in degrees (0 = facing +Z). For `BodyMode.Stand`
 with a zero `Offset` the mod itself places A and B facing each other at a distance of `StandDistance`.
+A player with the female body stands `FemaleCloser` metres nearer: her lips are 1 cm further back in the face, and without this they would
+not reach the partner in the kiss. The initiator works out both places, so their version of the mod decides.
 
 Another plugin can also call `CouplesEmotes.EmoteRegistry.Register(...)` in its `Awake`
 (with `[BepInDependency("bascio.valheim.couplesemotes")]`). Such an emote sets `Label` (full name: centre of the wheel and the
@@ -123,6 +125,7 @@ A pose file:
 
 - A key lists only what differs from the **starting pose** (not from the previous key): `muscles` (Unity's `HumanTrait.MuscleName`, normally
   -1..1), `bodyPos` (body centre, metres) and `bodyRot` (degrees), both relative to the player's root.
+  A muscle in neither of them is 0, which is not always its rest: `Jaw Close` 0 is an open mouth, so every starting pose has 1.03 (the game's own value).
 - `loop` returns to its first key by itself. The end of `in` should equal the start of `loop`, and the end of `loop` the start of `out`.
 - The offsets in the game come from `EmoteRegistry.cs`. After changing them there, change them here too.
 
@@ -134,12 +137,14 @@ The transitions are made in code (`PoseDriver.cs`, `ClipPlayer.SetWeight`). The 
 blended over it: in during `AlignTime`, together with the move into place, and out during 0.5 s after the end. The player can move at once,
 and a new emote ends the fade-out immediately. Nothing about it is sent over the network. The game's look-at, which turns the head and chest
 towards the camera, fades out by the same weight, so the heads stay as they were made. `face` has no clip and keeps the look-at.
+The game's foot placement, which puts the soles flat on the ground, fades out in the same way for lying and sitting poses, because it
+twists their feet and shins. Standing poses (`hug`, `kiss`) keep it for uneven ground.
 
 ## Console commands (F5)
 
 | Command | Description |
 |---|---|
-| `kiss`, `cupid`, `flower`, `petals`, `fireflies` | the same as in chat; not registered if another mod already has a command with this name. `blowkiss` is the game's own emote. |
+| `kiss`, `cupid`, `petals`, `fireflies` | the same as in chat; not registered if another mod already has a command with this name. `blowkiss` is the game's own emote. |
 | `ce_list` | list of emotes |
 | `ce_check <id>` | checks the partner and the place without starting |
 | `ce_solo <id> [A\|B]` | plays a role alone (singleplayer test, imaginary partner 0.8 m in front of you) |
@@ -186,29 +191,34 @@ With `DebugLog = true` the log contains `Kiss sent: N player(s) within 1.5 m` (s
 
 ## The other chat commands
 
-`;blowkiss`, `;cupid`, `;flower`, `;petals` and `;fireflies`. Sending, receiving and the choice of the target are in `src\ChatEffects.cs`.
+`;blowkiss`, `;cupid`, `;petals` and `;fireflies`. Sending, receiving and the choice of the target are in `src\ChatEffects.cs`.
 
 - **Target:** the living player nearest to the middle of the screen, within a cone of 6 degrees plus the height of their body, up to
   `EffectRange` from the sender, with a free line from the sender's head to their head or chest. The sender chooses, the others only show.
 - **No target:** the flight ends at the first obstacle or at `EffectRange`.
+- **Gesture** (`Gesture.cs`): the sender decides whether it is possible (standing still, not sitting, no other emote) and sends that as the
+  last field of the package. Versions before 1.5.0 neither send nor read it, so `ProtocolVersion` stays 1. The flight then waits for the
+  right moment and starts from the hand; moving ends the gesture and launches it at once. The kiss is the game's own emote, sent by the
+  game. The bow shot is played by every client with the mod from the game's clips `Bow Aim Idle 01` and `Bow Aim Recoil`, found in the
+  player's own animator. The second one calls `OnAttackTrigger`, which is blocked while the gesture runs. What the player holds is hidden meanwhile.
 - **Drawing:** every client plays the effect by itself (`EffectFlight.cs`, `AmbientEffect.cs`, `HeartsEffect.cs`) and follows the target
   as it sees it. A target that dies, logs out or jumps more than 10 m in one frame lets the effect fade without a burst.
 - **Received data** is not trusted: end points and players too far from the sender are ignored, a flight without a target is shortened
   to the local `EffectRange`, durations are always the local settings, and at most 40 flights are shown at once.
-- **Models:** `GameModels.cs` copies the mesh and materials of `ArrowWood` and `Dandelion` onto plain objects. Never instantiate the
-  prefabs: their ZNetView would create real items. Which axis of the model is its length is set in `EffectFlight.cs` (z for both); the thicker
+- **Models:** `GameModels.cs` copies the mesh and materials of `ArrowWood` and `Bow` onto plain objects. Never instantiate the
+  prefabs: their ZNetView would create real items. Which axis of the arrow is its length is set in `EffectFlight.cs` (z); the thicker
   end and the size are measured on the mesh, and `DebugLog` prints them once per model
-  (`Model ArrowWood: ...`). If an item is missing, a heart flies instead and a warning is logged.
+  (`Model ArrowWood: ...`). If the arrow is missing, a heart flies instead; without the bow the hand stays empty. Both log a warning.
 - No ZDOs, colliders or damage.
 
 Manual tests, A and B with the mod, both watching:
 
 | # | Test | Expected |
 |---|---|---|
-| 1 | A looks at B from ~8 m: `;blowkiss` | A heart flies in a gentle arc and bursts above B's head. Both see it. |
+| 1 | A looks at B from ~8 m: `;blowkiss` | A blows a kiss, a heart flies from the hand in a gentle arc and bursts above B's head. Both see it. |
 | 1a | A: `/blowkiss` | The character plays the game's own emote. No heart flies. |
-| 2 | The same with `;cupid` | A pink arrow flies point first with a trail of hearts. Hearts burst above A and B. B loses no health. |
-| 3 | The same with `;flower` | A flower flies to B, floats blossom up above B's head for about 5 s and fades. |
+| 2 | The same with `;cupid` | A turns to B and shoots with a pink bow, then holds the same things as before. A pink arrow flies point first with a trail of hearts. Hearts burst above A and B. B loses no health. |
+| 3 | A walks or sits: 1 and 2 | Only the heart or arrow flies, at once. A who starts walking during the animation ends it, it still flies. |
 | 4 | B runs sideways during 1-3 | The effect follows B. |
 | 5 | A looks away, or B is behind a wall or more than 15 m away: 1-3 | It flies ahead, stops at the wall and fades. No burst. |
 | 6 | B goes through a portal, dies or logs out while it flies | It fades without a burst, no errors in the log. |

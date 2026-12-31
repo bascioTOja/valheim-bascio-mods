@@ -4,12 +4,14 @@ using UnityEngine;
 
 namespace CouplesEmotes
 {
-    /// <summary>The numbers are sent over the network: do not change them after release.</summary>
-    public enum ChatEffect { BlowKiss = 1, Cupid = 2, Flower = 3, Petals = 4, Fireflies = 5 }
+    /// <summary>The numbers are sent over the network: do not change them after release. 3 was the flower of 1.3.0 to
+    /// 1.4.1: do not use it again.</summary>
+    public enum ChatEffect { BlowKiss = 1, Cupid = 2, Petals = 4, Fireflies = 5 }
 
     /// <summary>
-    /// ;blowkiss ;cupid ;flower (fly to the player you look at) and ;petals ;fireflies (around you and nearby players): choosing the
-    /// players, sending and receiving. What it looks like is in EffectFlight and AmbientEffect.
+    /// ;blowkiss ;cupid (fly to the player you look at) and ;petals ;fireflies (around you and nearby players): choosing the
+    /// players, sending and receiving. What it looks like is in Gesture, EffectFlight and
+    /// AmbientEffect.
     ///
     /// Sync works as in KissCommand: one routed RPC to everybody per command. Every client then plays the effect by itself and
     /// follows the target's position as it sees it. Nothing is created in the world: no ZDOs, no colliders, no damage.
@@ -36,12 +38,12 @@ namespace CouplesEmotes
             public ZDOID Sender;
             public List<ZDOID> Players; // flights: the target or nobody; the others: everyone who gets the effect
             public Vector3 End;         // where a flight without a target ends
+            public bool Animated;       // the sender makes the gesture first; versions before 1.5.0 do not send it
         }
 
-        public static bool IsKnown(int effect) => effect >= (int)ChatEffect.BlowKiss && effect <= (int)ChatEffect.Fireflies;
+        public static bool IsKnown(int effect) => Enum.IsDefined(typeof(ChatEffect), effect);
 
-        public static bool IsFlight(ChatEffect effect) =>
-            effect == ChatEffect.BlowKiss || effect == ChatEffect.Cupid || effect == ChatEffect.Flower;
+        public static bool IsFlight(ChatEffect effect) => effect == ChatEffect.BlowKiss || effect == ChatEffect.Cupid;
 
         public static ZPackage BuildPackage(Message m)
         {
@@ -53,6 +55,7 @@ namespace CouplesEmotes
             WriteMetres(pkg, m.End.x);
             WriteMetres(pkg, m.End.y);
             WriteMetres(pkg, m.End.z);
+            pkg.Write(m.Animated); // older versions do not read this far
             return pkg;
         }
 
@@ -65,6 +68,7 @@ namespace CouplesEmotes
                 var m = new Message { Effect = pkg.ReadInt(), Sender = pkg.ReadZDOID(), Players = KissCommand.ReadIds(pkg) };
                 if (m.Players == null) return null;
                 m.End = new Vector3(pkg.ReadInt() / 100f, pkg.ReadInt() / 100f, pkg.ReadInt() / 100f);
+                m.Animated = pkg.GetPos() < pkg.Size() && pkg.ReadBool();
                 return m;
             }
             catch (Exception)
@@ -132,7 +136,10 @@ namespace CouplesEmotes
                 var target = Aim(self, out m.End);
                 m.Players = new List<ZDOID>();
                 if (target != null) m.Players.Add(target.GetZDOID());
-                Plugin.Debug($"Effect sent: {effect}, {(target != null ? "to a player" : "no target")}, {Vector3.Distance(self.transform.position, m.End):0.0} m");
+                m.Animated = Gesture.CanStart(self);
+                if (m.Animated && effect == ChatEffect.BlowKiss) m.Animated = self.StartEmote("blowkiss", true); // everybody sees it
+                else if (m.Animated) self.SetCrouch(false);
+                Plugin.Debug($"Effect sent: {effect}, {(target != null ? "to a player" : "no target")}, {(m.Animated ? "animated" : "effect only")}, {Vector3.Distance(self.transform.position, m.End):0.0} m");
             }
             else
             {
@@ -228,7 +235,7 @@ namespace CouplesEmotes
                 Plugin.Debug("Ignored an effect that ends too far away");
                 return;
             }
-            EffectFlight.Launch(effect, from, target, end);
+            if (!m.Animated || !Gesture.Begin(effect, from, target, end)) EffectFlight.Launch(effect, from, target, end);
             Plugin.Debug($"Effect shown: {effect}, {(target != null ? "to a player" : "no target")}");
         }
 

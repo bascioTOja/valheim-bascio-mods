@@ -12,7 +12,7 @@ namespace CouplesEmotes
     {
         public const string Guid = "bascio.valheim.couplesemotes";
         public const string Name = "Couples Emotes";
-        public const string Version = "1.4.0";
+        public const string Version = "1.5.0";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;
@@ -86,12 +86,12 @@ namespace CouplesEmotes
                 new ConfigDescription("How long new hearts keep appearing after ;kiss, in seconds.",
                     new AcceptableValueRange<float>(0.5f, 15f)));
             EnableEffects = Config.Bind(ConfigMigration.Effects, "EnableEffects", true,
-                "Turns on ;blowkiss, ;cupid, ;flower, ;petals and ;fireflies (also with / and in the console, except blowkiss,\n" +
+                "Turns on ;blowkiss, ;cupid, ;petals and ;fireflies (also with / and in the console, except blowkiss,\n" +
                 "which is an emote of the game there).");
             ShowEffects = Config.Bind(ConfigMigration.Effects, "ShowEffects", true,
                 "Show these effects when you or another player with this mod uses them.");
             EffectRange = Config.Bind(ConfigMigration.Effects, "EffectRange", 15f,
-                new ConfigDescription("How far ;blowkiss, ;cupid and ;flower fly (m).",
+                new ConfigDescription("How far ;blowkiss and ;cupid fly (m).",
                     new AcceptableValueRange<float>(2f, ChatEffects.MaxRange)));
             EffectRadius = Config.Bind(ConfigMigration.Effects, "EffectRadius", 5f,
                 new ConfigDescription("Players within this distance (m) of the one who uses ;petals or ;fireflies get the effect too.",

@@ -61,6 +61,17 @@ namespace CouplesEmotes
                 _graph.Play();
             }
 
+            /// <summary>Another clip from its start, without blending: it has to begin in the same pose.</summary>
+            public void Switch(AnimationClip clip)
+            {
+                if (!_graph.IsValid()) return;
+                var old = _output.GetSourcePlayable();
+                var playable = AnimationClipPlayable.Create(_graph, clip);
+                playable.SetApplyFootIK(false);
+                _output.SetSourcePlayable(playable);
+                if (old.IsValid()) old.Destroy();
+            }
+
             public void SetWeight(float weight)
             {
                 Weight = weight;

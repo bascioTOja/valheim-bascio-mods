@@ -31,6 +31,7 @@ namespace CouplesEmotes
         private const float FadeOutTime = 0.5f;
         private AnimationBundle.ClipPlayer _fading;
         private float _fadeFrom, _fadeStart;
+        private bool _clipStands; // the feet of the current (or fading) clip stand on the ground
 
         /// <summary>How far the custom animation is blended in; -1 = none is playing.</summary>
         internal float ClipWeight => (_clip ?? _fading)?.Weight ?? -1f;
@@ -74,6 +75,25 @@ namespace CouplesEmotes
                 if (w <= 0f) return;
                 __instance.m_animator.SetLookAtWeight(__instance.m_lookAtWeight * (1f - w), player.IsAttached() ? 0f : __instance.m_bodyLookWeight,
                     __instance.m_headLookWeight, __instance.m_eyeLookWeight, __instance.m_lookClamp);
+            }
+        }
+
+        /// <summary>The game also puts the soles of the feet flat on the ground. That helps a standing pose on uneven ground, but it
+        /// twists the feet and shins of somebody who lies or sits, so there it fades out with the animation.</summary>
+        [HarmonyPatch(typeof(CharacterAnimEvent), nameof(CharacterAnimEvent.UpdateFootIK))]
+        private static class CharacterAnimEvent_UpdateFootIK_Patch
+        {
+            private static void Postfix(CharacterAnimEvent __instance)
+            {
+                if (!(__instance.m_character is Player player) || !player.TryGetComponent<PoseDriver>(out var driver)) return;
+                float w = driver.ClipWeight;
+                if (w <= 0f || driver._clipStands) return;
+                var animator = __instance.m_animator;
+                foreach (var foot in __instance.m_feets)
+                {
+                    animator.SetIKPositionWeight(foot.m_ikHandle, animator.GetIKPositionWeight(foot.m_ikHandle) * (1f - w));
+                    animator.SetIKRotationWeight(foot.m_ikHandle, animator.GetIKRotationWeight(foot.m_ikHandle) * (1f - w));
+                }
             }
         }
 
@@ -146,7 +166,9 @@ namespace CouplesEmotes
             if (clip != null && _player.m_animator != null)
             {
                 StopFadeOut(); // one clip at a time on an Animator
+                Gesture.Stop(_player);
                 _clip = new AnimationBundle.ClipPlayer(_player.m_animator, clip);
+                _clipStands = _pose.Mode == BodyMode.Stand;
             }
 
             if (_isA && Plugin.ShowLabelAboveHead.Value && Chat.instance != null)

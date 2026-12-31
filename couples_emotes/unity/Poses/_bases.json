@@ -3,6 +3,7 @@
     "bodyPos": [0, 1.083, 0],
     "bodyRot": [0, 0, 0],
     "muscles": {
+      "Jaw Close": 1.03,
       "Left Arm Down-Up": -0.55,
       "Left Arm Front-Back": 0.1,
       "Left Forearm Stretch": 0.9,
@@ -19,6 +20,7 @@
     "bodyPos": [0, 0.18, 0.1],
     "bodyRot": [-90, 0, 0],
     "muscles": {
+      "Jaw Close": 1.03,
       "Left Arm Down-Up": -0.55,
       "Left Arm Front-Back": 0.1,
       "Left Forearm Stretch": 0.9,
@@ -35,6 +37,7 @@
     "bodyPos": [0, 0.464, 0],
     "bodyRot": [0, 0, 0],
     "muscles": {
+      "Jaw Close": 1.03,
       "Left Arm Down-Up": -0.55,
       "Left Arm Front-Back": 0.1,
       "Left Forearm Stretch": 0.9,
@@ -51,6 +54,7 @@
     "bodyPos": [0, 0.44, 0],
     "bodyRot": [0, 0, -90],
     "muscles": {
+      "Jaw Close": 1.03,
       "Left Arm Down-Up": -0.55,
       "Left Arm Front-Back": 0.1,
       "Left Forearm Stretch": 0.9,
@@ -67,6 +71,7 @@
     "bodyPos": [0, 0.44, 0],
     "bodyRot": [0, 0, 90],
     "muscles": {
+      "Jaw Close": 1.03,
       "Left Arm Down-Up": -0.55,
       "Left Arm Front-Back": 0.1,
       "Left Forearm Stretch": 0.9,
@@ -83,6 +88,7 @@
     "bodyPos": [0, 0.8, 0],
     "bodyRot": [0, 0, 0],
     "muscles": {
+      "Jaw Close": 1.03,
       "Left Arm Down-Up": -0.55,
       "Left Arm Front-Back": 0.1,
       "Left Forearm Stretch": 0.9,

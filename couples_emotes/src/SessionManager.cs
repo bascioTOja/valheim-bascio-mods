@@ -186,7 +186,7 @@ namespace CouplesEmotes
             Quaternion frame = Quaternion.LookRotation(axis.normalized, Vector3.up);
             Vector3 origin = (a + b) * 0.5f;
 
-            if (!PlanRoles(def, origin, frame, out var posA, out var rotA, out var posB, out var rotB, out why)) { Msg(why); return; }
+            if (!PlanRoles(def, origin, frame, out var posA, out var rotA, out var posB, out var rotB, out why, self, partner)) { Msg(why); return; }
 
             int id = Random.Range(1, int.MaxValue);
             float duration = def.Duration();
@@ -216,11 +216,20 @@ namespace CouplesEmotes
             Msg(Lang.T("msg.started", def.DisplayName, partner.GetPlayerName()), MessageHud.MessageType.TopLeft);
         }
 
-        internal static bool PlanRoles(CoupleEmoteDef def, Vector3 origin, Quaternion frame,
-            out Vector3 posA, out Quaternion rotA, out Vector3 posB, out Quaternion rotB, out string why)
+        private static RolePose CloserIfFemale(CoupleEmoteDef def, RolePose pose, Player player)
         {
-            var pa = EmoteRegistry.ResolvePose(def, true);
-            var pb = EmoteRegistry.ResolvePose(def, false);
+            if (def.FemaleCloser == 0f || player == null || player.m_visEquipment == null || player.m_visEquipment.GetModelIndex() != 1) return pose;
+            pose = pose.Clone();
+            pose.Offset += Quaternion.Euler(0f, pose.Yaw, 0f) * new Vector3(0f, 0f, def.FemaleCloser);
+            return pose;
+        }
+
+        internal static bool PlanRoles(CoupleEmoteDef def, Vector3 origin, Quaternion frame,
+            out Vector3 posA, out Quaternion rotA, out Vector3 posB, out Quaternion rotB, out string why,
+            Player playerA = null, Player playerB = null)
+        {
+            var pa = CloserIfFemale(def, EmoteRegistry.ResolvePose(def, true), playerA);
+            var pb = CloserIfFemale(def, EmoteRegistry.ResolvePose(def, false), playerB);
             RoleWorld(origin, frame, pa, out posA, out rotA);
             RoleWorld(origin, frame, pb, out posB, out rotB);
             if (!ValidateSpace(pa, origin, ref posA, out why)) return false;
@@ -241,7 +250,8 @@ namespace CouplesEmotes
             // As B we pretend the imaginary partner stands in front of us and is the initiator.
             Vector3 a = asA ? me : other, b = asA ? other : me;
             Quaternion frame = Quaternion.LookRotation((b - a).normalized, Vector3.up);
-            if (!PlanRoles(def, (a + b) * 0.5f, frame, out var posA, out var rotA, out var posB, out var rotB, out why)) return why;
+            if (!PlanRoles(def, (a + b) * 0.5f, frame, out var posA, out var rotA, out var posB, out var rotB, out why,
+                    asA ? self : null, asA ? null : self)) return why;
             Begin(self, new Session
             {
                 Id = Random.Range(1, int.MaxValue), Def = def, Pose = EmoteRegistry.ResolvePose(def, asA), IsA = asA, Solo = true,

@@ -21,7 +21,7 @@ namespace CouplesEmotes
         private static readonly Dictionary<Material, Material> Tinted = new Dictionary<Material, Material>();
 
         /// <summary>The item's model, centred in a new child of <paramref name="parent"/>, scaled so that its longest side has the
-        /// given length and turned so that the thicker end (fletching, blossom) of <paramref name="axis"/>, a direction in the item's
+        /// given length and turned so that the thicker end (fletching) of <paramref name="axis"/>, a direction in the item's
         /// own model, points to <paramref name="thickEnd"/>.
         /// <paramref name="glow"/> is light of its own, so that the model does not disappear in the shade.
         /// Null if the game has no such model.</summary>
@@ -48,10 +48,31 @@ namespace CouplesEmotes
             inner.localRotation = turn;
             inner.localScale = Vector3.one * scale;
             inner.localPosition = -(turn * (bounds.center * scale));
+            AddParts(parts, inner, tint, glow);
+            return root;
+        }
+
+        /// <summary>The item's model where the game puts it when it is held in this hand, in the size of the game.</summary>
+        internal static Transform CreateInHand(string item, Transform hand, Color tint, Color glow)
+        {
+            var parts = hand != null ? Collect(item, "attach") : new List<Part>();
+            if (parts.Count == 0)
+            {
+                if (Logged.Add(item)) Plugin.Log.LogWarning($"The game has no model '{item}' for the hand");
+                return null;
+            }
+            var root = new GameObject("CouplesEmotes_InHand").transform;
+            root.SetParent(hand, false);
+            AddParts(parts, root, tint, glow);
+            return root;
+        }
+
+        private static void AddParts(List<Part> parts, Transform parent, Color tint, Color glow)
+        {
             foreach (var part in parts)
             {
                 var go = new GameObject("Part");
-                go.transform.SetParent(inner, false);
+                go.transform.SetParent(parent, false);
                 go.transform.localPosition = part.ToRoot.GetColumn(3);
                 go.transform.localRotation = part.ToRoot.rotation;
                 go.transform.localScale = part.ToRoot.lossyScale;
@@ -60,15 +81,17 @@ namespace CouplesEmotes
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 r.sharedMaterials = System.Array.ConvertAll(part.Materials, m => Tint(m, tint, glow));
             }
-            return root;
         }
 
-        private static List<Part> Collect(string item)
+        /// <summary>With <paramref name="child"/> only the parts in this child of the item, relative to it.</summary>
+        private static List<Part> Collect(string item, string child = null)
         {
             var parts = new List<Part>();
             var prefab = ObjectDB.instance != null ? ObjectDB.instance.GetItemPrefab(item) : null;
             if (prefab == null && ZNetScene.instance != null) prefab = ZNetScene.instance.GetPrefab(item);
             if (prefab == null) return parts;
+            var origin = child == null ? prefab.transform : prefab.transform.Find(child);
+            if (origin == null) return parts;
 
             // Of a model with levels of detail only the finest one.
             var coarse = new HashSet<Renderer>();
@@ -78,14 +101,14 @@ namespace CouplesEmotes
                 for (int i = 1; i < lods.Length; i++) coarse.UnionWith(lods[i].renderers);
                 if (lods.Length > 0) coarse.ExceptWith(lods[0].renderers);
             }
-            foreach (var r in prefab.GetComponentsInChildren<MeshRenderer>(true))
+            foreach (var r in origin.GetComponentsInChildren<MeshRenderer>(true))
             {
                 var filter = r.GetComponent<MeshFilter>();
                 if (!r.enabled || coarse.Contains(r) || filter == null || filter.sharedMesh == null || !IsActive(r.transform, prefab.transform)) continue;
                 parts.Add(new Part
                 {
                     Mesh = filter.sharedMesh, Materials = r.sharedMaterials,
-                    ToRoot = prefab.transform.worldToLocalMatrix * r.transform.localToWorldMatrix,
+                    ToRoot = origin.worldToLocalMatrix * r.transform.localToWorldMatrix,
                 });
             }
             return parts;
